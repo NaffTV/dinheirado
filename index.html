@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e0d">
+  <meta name="description" content="Dinheirado — organização financeira pessoal: contas, cartões de crédito, parcelas, contas fixas, dinheiro guardado e planejamento de compras.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dinheirado">
+  <title>Dinheirado</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <div id="lock" class="lock" hidden></div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/inicio"><img src="icons/icon.svg" alt="" width="34" height="34"><span>Dinheirado</span></a>
+      <nav id="sidenav" class="sidenav" aria-label="Navegação principal"></nav>
+      <div class="side-foot">
+        <button class="btn primary block" data-action="quickAdd">+ Novo lançamento</button>
+        <button class="btn ghost block" data-action="install" id="installBtn" hidden>Instalar app</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="wrap">
+        <header class="topbar">
+          <div class="tb-left">
+            <img class="tb-logo" src="icons/icon.svg" alt="" width="28" height="28">
+            <h1 id="title">Dinheirado</h1>
+          </div>
+          <div class="tb-actions">
+            <button class="icon-btn" data-action="toggleHide" id="eyeBtn" aria-label="Ocultar valores"></button>
+            <button class="icon-btn" data-action="toggleTheme" id="themeBtn" aria-label="Alternar tema"></button>
+          </div>
+        </header>
+        <div id="view" class="view"></div>
+      </div>
+    </main>
+
+    <nav class="bottomnav" id="bottomnav" aria-label="Navegação"></nav>
+    <button class="fab" data-action="quickAdd" aria-label="Novo lançamento">+</button>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <noscript><p class="noscript">O Dinheirado precisa de JavaScript ativado para funcionar.</p></noscript>
+</body>
+</html>
