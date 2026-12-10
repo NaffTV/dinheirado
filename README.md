@@ -17,6 +17,13 @@ Plataforma de **organização financeira pessoal** para celular e computador. É
 | **Fixas e parcelas** | Contas fixas (aluguel, internet), parcelamentos e financiamentos por boleto ou débito, receitas fixas e assinaturas. Permite pagar, pular um mês ou encerrar |
 | **Orçamentos** | Limite mensal por categoria, com alerta ao chegar a 85% e ao estourar |
 | **Relatórios** | Gastos por categoria (gráfico de rosca), receitas x despesas dos últimos 6 meses, maiores gastos, taxa de economia e exportação em CSV |
+| **Datas de compra e de pagamento** | Cada lançamento tem a data da compra e a data de pagamento (vencimento). Compras no cartão mostram em que dia são pagas, pelo vencimento da fatura |
+| **Confirmação de pagamentos** | Toda baixa pede confirmação, com as opções *Confirmar* ou *Não confirmar*. Qualquer pagamento pode ser desfeito |
+| **Agendamento de contas** | Contas a pagar com vencimento ficam pendentes até a confirmação e aparecem em vencimentos, projeção e lembretes |
+| **Lembretes** | Aviso das contas que vencem nos próximos dias (prazo configurável). Lembrete pelo WhatsApp com a mensagem pronta para o número cadastrado, exportação para o calendário (.ics) com alarmes e notificações no aparelho |
+| **Informais** | Me devem / eu devo: empréstimos, fiado e divisão de contas com amigos e família. Aceita pagamentos parciais, mostra atrasos e tem cobrança pelo WhatsApp |
+| **Histórico** | Contas pagas e recebimentos de cada mês, com data de pagamento e botão de desfazer, e registro de atividades com data e hora |
+| **Maiores gastos** | Ranking por mês, por 3 meses ou por ano, com a participação de cada gasto no total |
 | **Ajustes** | Tema claro ou escuro, ocultar valores, bloqueio por PIN, categorias personalizadas, backup e restauração (JSON) e dados de exemplo |
 
 ## Como usar
@@ -33,6 +40,9 @@ Plataforma de **organização financeira pessoal** para celular e computador. É
 python3 -m http.server 8080
 # acesse http://localhost:8080
 ```
+
+## Sobre os lembretes pelo WhatsApp
+O Dinheirado não tem servidor, então não envia mensagens sozinho. O botão do WhatsApp abre a conversa com o seu número já cadastrado e a mensagem pronta, e você só toca em enviar. Para receber alertas automáticos com o app fechado, use **Exportar para calendário**: cada conta vira um evento com alarme no Google Agenda, no calendário do iPhone ou no Outlook.
 
 ## Privacidade e segurança
 - Os dados são guardados no `localStorage` do navegador. Nada é enviado a servidores.

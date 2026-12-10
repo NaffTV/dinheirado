@@ -47,6 +47,20 @@ const fdateFull = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}`
 const WEEK = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const dayLabel = s => { const t = today(); if (s === t) return 'Hoje'; if (s === addDays(t, -1)) return 'Ontem'; if (s === addDays(t, 1)) return 'Amanhã'; return `${WEEK[new Date(s + 'T12:00:00').getDay()]}, ${fdateFull(s)}`; };
 
+const txDue = t => t.payDate || t.date;
+const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function normPhone(s) {
+  const raw = String(s || '').trim(), d = raw.replace(/\D/g, '');
+  if (!d) return '';
+  if (raw.startsWith('+')) return /^\d{8,15}$/.test(d) ? d : '';
+  if (d.length === 10 || d.length === 11) return '55' + d;
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) return d;
+  return '';
+}
+const fmtPhone = p => { const m = /^55(\d{2})(\d{4,5})(\d{4})$/.exec(p || ''); return m ? `+55 (${m[1]}) ${m[2]}-${m[3]}` : p ? '+' + p : ''; };
+const waLink = (phone, msg) => `https://wa.me/${phone || ''}?text=${encodeURIComponent(msg)}`;
+const notifOK = () => 'Notification' in window && Notification.permission === 'granted';
+
 /* ===================== Ícones ===================== */
 const I = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -71,6 +85,9 @@ const I = {
   up: '<path d="M12 19V5M5 12l7-7 7 7"/>', down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
   swap: '<path d="M7 16V4L3 8M17 8v12l4-4"/>',
   cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  wa: '<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.3-1.8-.9-.8.8c-1-.4-2.1-1.5-2.5-2.5l.8-.8-.9-1.8z"/>',
 };
 const icon = (n, s = 20) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
 
@@ -83,9 +100,9 @@ const DEFAULT_CATS = [
   ['lazer', 'Lazer', '🎉', '#ec4899', 'expense'], ['compras', 'Compras', '🛍️', '#a855f7', 'expense'],
   ['assinaturas', 'Assinaturas', '📺', '#6366f1', 'expense'], ['contas', 'Contas e serviços', '💡', '#14b8a6', 'expense'],
   ['pets', 'Pets', '🐾', '#84cc16', 'expense'], ['impostos', 'Impostos e taxas', '🧾', '#64748b', 'expense'],
-  ['dividas', 'Dívidas e financiamentos', '🏦', '#f43f5e', 'expense'], ['outros', 'Outros', '📦', '#94a3b8', 'expense'],
+  ['dividas', 'Dívidas e financiamentos', '🏦', '#f43f5e', 'expense'], ['informal_out', 'Empréstimos e informais', '🤝', '#d946ef', 'expense'], ['outros', 'Outros', '📦', '#94a3b8', 'expense'],
   ['salario', 'Salário', '💼', '#22c55e', 'income'], ['freela', 'Freelance / extras', '🧑‍💻', '#10b981', 'income'],
-  ['rendimentos', 'Rendimentos', '📈', '#0ea5e9', 'income'], ['outras_receitas', 'Outras receitas', '💰', '#84cc16', 'income'],
+  ['rendimentos', 'Rendimentos', '📈', '#0ea5e9', 'income'], ['outras_receitas', 'Outras receitas', '💰', '#84cc16', 'income'], ['informal_in', 'Recebimentos informais', '🤝', '#d946ef', 'income'],
 ];
 const PALETTE = ['#2ee59d', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#eab308', '#84cc16', '#64748b', '#0f172a'];
 const ACC_TYPES = { corrente: 'Conta corrente', carteira: 'Carteira / dinheiro', poupanca: 'Poupança', investimento: 'Investimentos', outro: 'Outro' };
@@ -93,15 +110,15 @@ const SAVING_TYPES = ['poupanca', 'investimento'];
 
 function blank() {
   return {
-    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null },
+    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '' },
     accounts: [], cards: [], categories: DEFAULT_CATS.map(([id, name, icon, color, kind]) => ({ id, name, icon, color, kind })),
-    tx: [], purchases: [], recurring: [], pots: [], wishes: [], budgets: {},
+    tx: [], purchases: [], recurring: [], pots: [], wishes: [], budgets: {}, informal: [], log: [],
   };
 }
 function normalize(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Formato inválido');
   const b = blank();
-  for (const k of ['accounts', 'cards', 'categories', 'tx', 'purchases', 'recurring', 'pots', 'wishes']) {
+  for (const k of ['accounts', 'cards', 'categories', 'tx', 'purchases', 'recurring', 'pots', 'wishes', 'informal', 'log']) {
     if (d[k] === undefined) d[k] = b[k];
     if (!Array.isArray(d[k])) throw new Error(`Campo inválido: ${k}`);
     d[k] = d[k].filter(x => x && typeof x === 'object' && typeof x.id === 'string');
@@ -114,9 +131,20 @@ function normalize(d) {
   d.accounts.forEach(a => { a.initial = int(a.initial); if (!ACC_TYPES[a.type]) a.type = 'corrente'; });
   d.pots.forEach(p => { p.goal = int(p.goal); p.initial = int(p.initial); });
   d.wishes.forEach(w => { w.price = Math.abs(int(w.price)); w.n = clamp(int(w.n) || 1, 1, 72); });
+  d.tx.forEach(t => { if (t.payDate && !/^\d{4}-\d{2}-\d{2}$/.test(t.payDate)) delete t.payDate; });
+  d.informal.forEach(i => {
+    i.amount = Math.abs(int(i.amount)); i.kind = i.kind === 'pagar' ? 'pagar' : 'receber';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date)) i.date = today();
+    if (i.dueDate && !/^\d{4}-\d{2}-\d{2}$/.test(i.dueDate)) i.dueDate = '';
+    i.payments = (Array.isArray(i.payments) ? i.payments : []).filter(x => x && typeof x.id === 'string').map(x => ({ ...x, amount: Math.abs(int(x.amount)) }));
+  });
+  d.log = d.log.slice(0, 1500);
   if (!d.budgets || typeof d.budgets !== 'object' || Array.isArray(d.budgets)) d.budgets = {};
   if (!d.categories.length) d.categories = b.categories;
   d.settings = { ...b.settings, ...(d.settings && typeof d.settings === 'object' ? d.settings : {}) };
+  d.settings.remindDays = clamp(int(d.settings.remindDays), 0, 30);
+  d.settings.phone = d.settings.phone ? normPhone('+' + String(d.settings.phone).replace(/\D/g, '')) : '';
+  for (const c of DEFAULT_CATS) if (c[0].startsWith('informal') && !d.categories.some(x => x.id === c[0])) d.categories.push({ id: c[0], name: c[1], icon: c[2], color: c[3], kind: c[4] });
   d.v = 1;
   return d;
 }
@@ -131,7 +159,7 @@ function save() {
   catch (e) { toast('Não foi possível salvar: armazenamento cheio ou bloqueado.', 'err'); }
 }
 
-const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null };
+const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, histTab: 'pagas', topPeriod: 'mes' };
 
 /* ===================== Lookups ===================== */
 const NOCAT = { name: 'Sem categoria', icon: '•', color: '#94a3b8' };
@@ -268,7 +296,7 @@ function spendByCat(m) {
 function projection(months = 12) {
   const cm = thisMonth(); let bal = availableBalance(); const out = [];
   let odIn = 0, odOut = 0;
-  for (const t of S.tx) if (!t.paid && mkey(t.date) < cm) { if (t.type === 'income') odIn += t.amount; else if (t.type === 'expense') odOut += t.amount; }
+  for (const t of S.tx) if (!t.paid && mkey(txDue(t)) < cm) { if (t.type === 'income') odIn += t.amount; else if (t.type === 'expense') odOut += t.amount; }
   for (let k = 1; k <= 12; k++) {
     const m = addM(cm, -k);
     for (const o of occurrences(m)) if (!o.done) o.r.type === 'income' ? odIn += o.r.amount : odOut += o.r.amount;
@@ -276,23 +304,53 @@ function projection(months = 12) {
   }
   for (let k = 0; k < months; k++) {
     const m = addM(cm, k); let inn = k ? 0 : odIn, outt = k ? 0 : odOut, inv = 0;
-    for (const t of S.tx) if (!t.paid && mkey(t.date) === m) { if (t.type === 'income') inn += t.amount; else if (t.type === 'expense') outt += t.amount; }
+    for (const t of S.tx) if (!t.paid && mkey(txDue(t)) === m) { if (t.type === 'income') inn += t.amount; else if (t.type === 'expense') outt += t.amount; }
     for (const o of occurrences(m)) if (!o.done) o.r.type === 'income' ? inn += o.r.amount : outt += o.r.amount;
     for (const c of S.cards) inv += invoice(c, m).remaining;
+    for (const i of S.informal) { const left = infLeft(i); if (left <= 0 || !i.dueDate) continue; const k2 = mkey(i.dueDate); if (k2 === m || (k === 0 && k2 < cm)) { if (i.kind === 'pagar') outt += left; else inn += left; } }
     bal += inn - outt - inv;
     out.push({ m, inn, out: outt, inv, bal });
   }
   return out;
 }
+const infPaid = i => (i.payments || []).reduce((s, x) => s + x.amount, 0);
+const infLeft = i => Math.max(0, i.amount - infPaid(i));
 function upcoming(days = 30) {
   const lim = addDays(today(), days), list = [], cm = thisMonth();
-  for (const x of S.tx) if (!x.paid && x.date <= lim && (x.type === 'income' || x.type === 'expense')) list.push({ date: x.date, desc: x.desc, amount: x.amount, type: x.type, act: `data-action="payTx" data-id="${x.id}"` });
+  for (const x of S.tx) if (!x.paid && txDue(x) <= lim && (x.type === 'income' || x.type === 'expense')) list.push({ date: txDue(x), desc: x.desc, amount: x.amount, type: x.type, act: `data-action="payTx" data-id="${x.id}"` });
   for (let k = -3; k <= 2; k++) {
     const m = addM(cm, k);
     for (const o of occurrences(m)) if (!o.done && o.date <= lim) list.push({ date: o.date, desc: o.r.desc + (o.n ? ` (${o.i}/${o.n})` : ''), amount: o.r.amount, type: o.r.type, act: `data-action="payOcc" data-id="${o.r.id}" data-m="${m}"` });
     for (const c of S.cards) { const iv = invoice(c, m); if (iv.remaining > 0 && iv.due <= lim) list.push({ date: iv.due, desc: `Fatura ${c.name}`, amount: iv.remaining, type: 'invoice', act: `data-action="payInvoice" data-id="${c.id}" data-m="${m}"` }); }
   }
+  for (const i of S.informal) { const left = infLeft(i); if (left > 0 && i.dueDate && i.dueDate <= lim) list.push({ date: i.dueDate, desc: `${i.kind === 'pagar' ? 'Pagar' : 'Receber de'} ${i.person}: ${i.desc}`, amount: left, type: i.kind === 'pagar' ? 'expense' : 'income', act: `data-action="payInformal" data-id="${i.id}"` }); }
   return list.sort((a, b) => a.date.localeCompare(b.date));
+}
+const dueSoon = () => upcoming(S.settings.remindDays).filter(u => u.type !== 'income');
+function topExpenses(period, base = ui.month) {
+  const from = period === 'ano' ? `${base.slice(0, 4)}-01` : period === '3m' ? addM(base, -2) : base;
+  const inR = d => { const k = mkey(d); return k >= from && k <= base; };
+  const out = [];
+  for (const t of S.tx) if (t.type === 'expense' && inR(t.date)) out.push({ desc: t.desc, amount: t.amount, date: t.date, category: t.category, where: acc(t.accountId)?.name || '', act: `data-action="editTx" data-id="${t.id}"` });
+  for (const p of S.purchases) if (p.total > 0 && inR(p.date)) out.push({ desc: p.desc + (p.n > 1 ? ` (${p.n}x)` : ''), amount: p.total, date: p.date, category: p.category, where: '💳 ' + (card(p.cardId)?.name || ''), act: `data-action="editPurchase" data-id="${p.id}"` });
+  return out.sort((a, b) => b.amount - a.amount);
+}
+function paidItems(m, rec) {
+  const out = [];
+  for (const t of S.tx) {
+    if (!t.paid || t.payId) continue;
+    const pd = txDue(t); if (mkey(pd) !== m) continue;
+    if (rec ? t.type !== 'income' : !['expense', 'invoice'].includes(t.type)) continue;
+    const c = t.type === 'invoice' ? { icon: '💳', color: card(t.cardId)?.color || '#64748b' } : cat(t.category);
+    out.push({ desc: t.desc, amount: t.amount, pd, ic: esc(c.icon), color: c.color, sub: `${t.type === 'invoice' ? 'fatura' : 'lançado em'} ${t.type === 'invoice' ? mshort(t.invoiceKey || mkey(t.date)) : fdateFull(t.date)} · ${rec ? 'recebido' : 'pago'} em <b>${fdateFull(pd)}</b> · ${esc(acc(t.accountId)?.name || '')}`, act: `data-action="editTx" data-id="${t.id}"`, undo: `data-action="unpayTx" data-id="${t.id}"` });
+  }
+  for (const i of S.informal) if ((i.kind === 'receber') === rec) for (const x of i.payments || []) if (mkey(x.date) === m)
+    out.push({ desc: `${rec ? 'Recebido de' : 'Pago a'} ${i.person}: ${i.desc}`, amount: x.amount, pd: x.date, ic: '🤝', color: '#d946ef', sub: `informal · ${rec ? 'recebido' : 'pago'} em <b>${fdateFull(x.date)}</b>${x.accountId ? ' · ' + esc(acc(x.accountId)?.name || '') : ''}`, act: 'data-action="nav" data-to="informais"', undo: `data-action="unpayInf" data-id="${i.id}" data-pid="${x.id}"` });
+  return out.sort((a, b) => b.pd.localeCompare(a.pd));
+}
+function logAct(kind, text, amount) {
+  S.log.unshift({ id: uid(), at: new Date().toISOString(), kind, text: String(text).slice(0, 160), amount: Number.isFinite(amount) && amount ? amount : null });
+  if (S.log.length > 1500) S.log.length = 1500;
 }
 
 /* ===================== Componentes ===================== */
@@ -342,7 +400,6 @@ function bars(rows, keys) {
 
 /* ===================== Modal / formulários ===================== */
 function openModal(html, { wide } = {}) {
-  closeModal();
   const root = $('#modal-root');
   root.innerHTML = `<div class="modal-back"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
   const back = root.firstElementChild;
@@ -351,7 +408,14 @@ function openModal(html, { wide } = {}) {
   if (!matchMedia('(pointer:coarse)').matches) setTimeout(() => { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus(); }, 60);
   return back.firstElementChild;
 }
-function closeModal() { $('#modal-root').innerHTML = ''; document.body.classList.remove('noscroll'); }
+function closeModal() {
+  const back = $('#modal-root .modal-back');
+  document.body.classList.remove('noscroll');
+  if (!back) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { back.remove(); return; }
+  back.classList.add('closing');
+  setTimeout(() => back.remove(), 210);
+}
 
 function fieldHTML(f) {
   if (f.type === 'html') return f.html;
@@ -393,11 +457,13 @@ function collect(form, fields) {
   }
   return o;
 }
-function openForm({ title, fields, submit = 'Salvar', onSubmit, onDelete, deleteLabel = 'Excluir', intro = '', onInput, extraBtns = '', wide }) {
-  const m = openModal(`<form class="form" novalidate><div class="mhead"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div>${intro}${fields.map(fieldHTML).join('')}<div class="err" hidden></div><div class="mfoot">${onDelete ? `<button type="button" class="btn ghost danger" data-del>${icon('trash', 16)} ${esc(deleteLabel)}</button>` : ''}${extraBtns}<span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn primary" type="submit">${esc(submit)}</button></div></form>`, { wide });
+function openForm({ title, fields, submit = 'Salvar', cancel = 'Cancelar', onSubmit, onDelete, deleteLabel = 'Excluir', intro = '', onInput, extraBtns = '', wide, log }) {
+  const m = openModal(`<form class="form" novalidate><div class="mhead"><h2>${esc(title)}</h2><button type="button" class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div>${intro}${fields.map(fieldHTML).join('')}<div class="err" hidden></div><div class="mfoot">${onDelete ? `<button type="button" class="btn ghost danger" data-del>${icon('trash', 16)} ${esc(deleteLabel)}</button>` : ''}${extraBtns}<span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">${esc(cancel)}</button><button class="btn primary" type="submit">${esc(submit)}</button></div></form>`, { wide });
   const form = $('form', m), err = $('.err', form);
-  const fail = msg => { err.textContent = msg; err.hidden = false; return false; };
+  const fail = msg => { err.textContent = msg; err.hidden = false; err.classList.remove('shake'); void err.offsetWidth; err.classList.add('shake'); return false; };
   const sync = () => { applyShowIf(form); onInput && onInput(collect(form, fields), form); };
+  const label = v => v.desc || v.name || v.person || '';
+  const amountOf = v => [v.amount, v.total, v.price].find(x => Number.isFinite(x) && x > 0);
   form.addEventListener('input', sync); form.addEventListener('change', sync); sync();
   form.addEventListener('submit', e => {
     e.preventDefault(); err.hidden = true;
@@ -411,10 +477,17 @@ function openForm({ title, fields, submit = 'Salvar', onSubmit, onDelete, delete
     }
     const r = onSubmit(v, form);
     if (typeof r === 'string') return fail(r);
+    const L = log ? log(v) : ['form', title + (label(v) ? ` — ${label(v)}` : ''), amountOf(v)];
+    if (L) logAct(...L);
     save(); closeModal(); render();
     toast(typeof r === 'object' && r?.msg ? r.msg : 'Salvo ✓');
   });
-  if (onDelete) $('[data-del]', m).addEventListener('click', () => confirmBox('Excluir definitivamente? Esta ação não pode ser desfeita.', () => { const r = onDelete(); if (typeof r === 'string') return toast(r, 'err'); save(); render(); toast('Excluído'); }));
+  if (onDelete) $('[data-del]', m).addEventListener('click', () => confirmBox('Excluir definitivamente? Esta ação não pode ser desfeita.', () => {
+    const v = collect(form, fields), r = onDelete();
+    if (typeof r === 'string') return toast(r, 'err');
+    logAct('del', `Excluído: ${title.replace(/^Editar /, '')}${label(v) ? ` — ${label(v)}` : ''}`, amountOf(v));
+    save(); render(); toast('Excluído');
+  }));
   return form;
 }
 function confirmBox(msg, onYes, yes = 'Excluir', danger = true) {
@@ -423,30 +496,33 @@ function confirmBox(msg, onYes, yes = 'Excluir', danger = true) {
 }
 function toast(msg, kind = '') {
   const el = document.createElement('div'); el.className = 'toast ' + kind; el.textContent = msg;
-  $('#toast-root').appendChild(el); setTimeout(() => el.remove(), kind === 'err' ? 4200 : 2400);
+  $('#toast-root').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, kind === 'err' ? 4200 : 2400);
 }
 function needAccount() {
   confirmBox('Você ainda não tem nenhuma conta. Crie uma conta (ex.: conta corrente ou carteira) para registrar movimentações.', () => accountForm(), 'Criar conta', false);
 }
 
 /* ===================== Formulários de domínio ===================== */
-function txForm(t, type = 'expense') {
+function txForm(t, type = 'expense', preset = {}) {
   if (t && ['invoice', 'save', 'withdraw'].includes(t.type)) return moveEditForm(t);
   if (!S.accounts.length) return needAccount();
-  const isNew = !t;
-  t = t || { type, date: today(), paid: true, accountId: S.accounts[0].id };
+  const isNew = !t, scheduling = isNew && preset.paid === false;
+  t = t || { type, date: today(), payDate: today(), paid: true, accountId: S.accounts[0].id, ...preset };
   const linked = t.recurringId && byId(S.recurring, t.recurringId);
+  const io = t.type === 'income' || t.type === 'expense';
   openForm({
-    title: isNew ? 'Novo lançamento' : 'Editar lançamento',
+    title: scheduling ? 'Agendar conta a pagar' : isNew ? 'Novo lançamento' : 'Editar lançamento',
     fields: [
       { name: 'type', type: 'seg', label: 'Tipo', value: t.type, options: [{ v: 'expense', l: 'Despesa' }, { v: 'income', l: 'Receita' }, { v: 'transfer', l: 'Transferência' }] },
       { name: 'desc', label: 'Descrição', value: t.desc || '', required: true, placeholder: 'Ex.: Mercado, salário, aluguel…' },
       { name: 'amount', type: 'money', label: 'Valor', value: t.amount ?? '', required: true, half: true },
-      { name: 'date', type: 'date', label: 'Data', value: t.date, required: true, half: true },
       { name: 'accountId', type: 'select', label: 'Conta', options: accOpts(), value: t.accountId, half: true },
+      { name: 'date', type: 'date', label: 'Data da compra / lançamento', value: t.date, required: true, half: true },
+      { name: 'payDate', type: 'date', label: 'Data de pagamento / vencimento', value: t.payDate || t.date, half: true, showIf: 'type=expense|income' },
       { name: 'toAccountId', type: 'select', label: 'Para a conta', options: accOpts(), value: t.toAccountId || S.accounts[1]?.id || '', half: true, showIf: 'type=transfer' },
-      { name: 'catE', type: 'select', label: 'Categoria', options: catOpts('expense'), value: t.category, half: true, showIf: 'type=expense' },
-      { name: 'catI', type: 'select', label: 'Categoria', options: catOpts('income'), value: t.category, half: true, showIf: 'type=income' },
+      { name: 'catE', type: 'select', label: 'Categoria', options: catOpts('expense'), value: t.category, showIf: 'type=expense' },
+      { name: 'catI', type: 'select', label: 'Categoria', options: catOpts('income'), value: t.category, showIf: 'type=income' },
       { name: 'paid', type: 'checkbox', label: 'Já foi pago / recebido (desmarque para agendar)', value: t.paid },
       ...(isNew ? [
         { name: 'repeat', type: 'select', label: 'Repetição', value: 'none', half: true, showIf: 'type=expense|income', options: [{ v: 'none', l: 'Não repete' }, { v: 'fixed', l: 'Fixa todo mês' }, { v: 'inst', l: 'Parcelada (boleto/carnê/financiamento)' }] },
@@ -454,22 +530,39 @@ function txForm(t, type = 'expense') {
       ] : []),
       { name: 'notes', type: 'textarea', label: 'Observações (opcional)', value: t.notes || '' },
     ],
-    intro: linked ? `<div class="preview">Lançamento gerado pela recorrência <b>${esc(linked.desc)}</b> (${mshort(t.occ)}).</div>` : '',
+    intro: (linked ? `<div class="preview">Lançamento gerado pela recorrência <b>${esc(linked.desc)}</b> (${mshort(t.occ)}).</div>` : '') + (scheduling ? '<div class="preview">A conta fica <b>pendente</b> até você confirmar o pagamento, e aparece nos vencimentos e nos lembretes.</div>' : ''),
+    extraBtns: !isNew && io ? (t.paid ? `<button type="button" class="btn ghost" data-action="unpayTx" data-id="${t.id}">↩ Desfazer pagamento</button>` : `<button type="button" class="btn ghost" data-action="payTx" data-id="${t.id}">✓ Confirmar pagamento</button>`) : '',
     onSubmit(v) {
       if (v.type === 'transfer' && v.accountId === v.toAccountId) return 'Escolha contas diferentes para a transferência.';
-      const base = { type: v.type, desc: v.desc, amount: v.amount, date: v.date, accountId: v.accountId, paid: v.paid, notes: v.notes };
+      const payDate = v.type === 'transfer' ? v.date : (v.payDate || v.date);
+      const base = { type: v.type, desc: v.desc, amount: v.amount, date: v.date, payDate, accountId: v.accountId, paid: v.paid, notes: v.notes };
       if (v.type === 'transfer') base.toAccountId = v.toAccountId; else base.category = v.type === 'expense' ? v.catE : v.catI;
       if (!isNew) { delete t.toAccountId; delete t.category; Object.assign(t, base); return; }
       if (v.type !== 'transfer' && v.repeat !== 'none') {
         const n = v.repeat === 'inst' ? clamp(v.count | 0, 2, 420) : 0, start = mkey(v.date);
-        const r = { id: uid(), type: v.type, desc: v.desc, amount: v.amount, category: base.category, accountId: v.accountId, cardId: null, day: +v.date.slice(8), start, end: n ? addM(start, n - 1) : null, since: start, created: today(), skip: [] };
+        const r = { id: uid(), type: v.type, desc: v.desc, amount: v.amount, category: base.category, accountId: v.accountId, cardId: null, day: +payDate.slice(8), start, end: n ? addM(start, n - 1) : null, since: start, created: today(), skip: [] };
         S.recurring.push(r);
-        if (v.paid) S.tx.push({ ...base, id: uid(), recurringId: r.id, occ: start });
+        if (v.paid) S.tx.push({ ...base, id: uid(), date: dateIn(start, r.day), recurringId: r.id, occ: start });
         return { msg: n ? `Parcelamento em ${n}x criado ✓` : 'Lançamento fixo criado ✓' };
       }
       S.tx.push({ ...base, id: uid() });
+      if (!v.paid) return { msg: 'Conta agendada ⏰' };
     },
     onDelete: isNew ? null : () => { S.tx = S.tx.filter(x => x !== t); },
+  });
+}
+function confirmPayForm(t) {
+  const inc = t.type === 'income';
+  openForm({
+    title: inc ? 'Confirmar recebimento' : 'Confirmar pagamento',
+    intro: `<div class="preview"><b>${esc(t.desc)}</b> · ${money(t.amount, 1)}<br>Lançado em ${fdateFull(t.date)} · vencimento ${fdateFull(txDue(t))}</div>`,
+    fields: [
+      { name: 'payDate', type: 'date', label: inc ? 'Data do recebimento' : 'Data do pagamento', value: today(), required: true, half: true },
+      { name: 'accountId', type: 'select', label: 'Conta', options: accOpts(), value: t.accountId, half: true },
+    ],
+    submit: inc ? 'Confirmar recebimento' : 'Confirmar pagamento', cancel: 'Não confirmar',
+    log: () => ['pay', `${inc ? 'Recebido' : 'Pago'}: ${t.desc}`, t.amount],
+    onSubmit(v) { t.paid = true; t.payDate = v.payDate; t.accountId = v.accountId; return { msg: inc ? 'Recebimento confirmado ✓' : 'Pagamento confirmado ✓' }; },
   });
 }
 function moveEditForm(t) {
@@ -617,20 +710,21 @@ function recForm(r, preset = {}) {
 }
 
 function payOccForm(r, m) {
-  const isInc = r.type === 'income', def = dateIn(m, r.day);
+  const isInc = r.type === 'income', due = dateIn(m, r.day);
   openForm({
-    title: `${isInc ? 'Receber' : 'Pagar'}: ${r.desc}`,
-    intro: `<div class="preview">Referente a <b>${mlabel(m)}</b>${r.end ? ` · parcela <b>${monthDiff(r.start, m) + 1}/${monthDiff(r.start, r.end) + 1}</b>` : ''}</div>`,
+    title: `${isInc ? 'Confirmar recebimento' : 'Confirmar pagamento'}: ${r.desc}`,
+    intro: `<div class="preview">Referente a <b>${mlabel(m)}</b> · vencimento <b>${fdateFull(due)}</b>${r.end ? ` · parcela <b>${monthDiff(r.start, m) + 1}/${monthDiff(r.start, r.end) + 1}</b>` : ''}</div>`,
     fields: [
       { name: 'amount', type: 'money', label: 'Valor', value: r.amount, required: true, half: true },
-      { name: 'date', type: 'date', label: 'Data', value: def < today() ? def : today(), required: true, half: true },
+      { name: 'date', type: 'date', label: isInc ? 'Data do recebimento' : 'Data do pagamento', value: today(), required: true, half: true },
       { name: 'accountId', type: 'select', label: 'Conta', options: accOpts(), value: r.accountId },
     ],
-    submit: isInc ? 'Confirmar recebimento' : 'Confirmar pagamento',
+    submit: isInc ? 'Confirmar recebimento' : 'Confirmar pagamento', cancel: 'Não confirmar',
     extraBtns: `<button type="button" class="btn ghost" data-action="skipOcc" data-id="${r.id}" data-m="${m}">Pular este mês</button>`,
+    log: v => ['pay', `${isInc ? 'Recebido' : 'Pago'}: ${r.desc} (${mshort(m)})`, v.amount],
     onSubmit(v) {
-      S.tx.push({ id: uid(), type: r.type, desc: r.desc, amount: v.amount, date: v.date, accountId: v.accountId, category: r.category, paid: true, recurringId: r.id, occ: m });
-      return { msg: isInc ? 'Recebimento registrado ✓' : 'Pagamento registrado ✓' };
+      S.tx.push({ id: uid(), type: r.type, desc: r.desc, amount: v.amount, date: due, payDate: v.date, accountId: v.accountId, category: r.category, paid: true, recurringId: r.id, occ: m });
+      return { msg: isInc ? 'Recebimento confirmado ✓' : 'Pagamento confirmado ✓' };
     },
   });
 }
@@ -643,13 +737,14 @@ function payInvoiceForm(c, key) {
     intro: `<div class="preview">Fatura de <b>${mlabel(key)}</b> · total ${money(iv.total, 1)} · já pago ${money(iv.paid, 1)} · vence ${fdateFull(iv.due)}</div>`,
     fields: [
       { name: 'amount', type: 'money', label: 'Valor do pagamento', value: iv.remaining || '', required: true, half: true, hint: 'Pode ser parcial.' },
-      { name: 'date', type: 'date', label: 'Data', value: today(), required: true, half: true },
+      { name: 'date', type: 'date', label: 'Data do pagamento', value: today(), required: true, half: true },
       { name: 'accountId', type: 'select', label: 'Pagar com a conta', options: accOpts(), value: c.payAccountId || S.accounts[0].id },
     ],
-    submit: 'Pagar fatura',
+    submit: 'Confirmar pagamento', cancel: 'Não confirmar',
+    log: v => ['pay', `Fatura paga: ${c.name} (${mshort(key)})`, v.amount],
     onSubmit(v) {
-      S.tx.push({ id: uid(), type: 'invoice', cardId: c.id, invoiceKey: key, desc: `Fatura ${c.name} (${mshort(key)})`, amount: v.amount, date: v.date, accountId: v.accountId, paid: true });
-      return { msg: 'Pagamento da fatura registrado ✓' };
+      S.tx.push({ id: uid(), type: 'invoice', cardId: c.id, invoiceKey: key, desc: `Fatura ${c.name} (${mshort(key)})`, amount: v.amount, date: v.date, payDate: v.date, accountId: v.accountId, paid: true });
+      return { msg: 'Pagamento da fatura confirmado ✓' };
     },
   });
 }
@@ -818,6 +913,168 @@ function pinForm() {
   $$('input[type=password]', form).forEach(i => { i.inputMode = 'numeric'; i.maxLength = 8; });
 }
 
+function informalForm(i) {
+  const isNew = !i;
+  i = i || { kind: 'receber', date: today(), dueDate: '', payments: [] };
+  openForm({
+    title: isNew ? 'Nova conta informal' : 'Editar conta informal',
+    intro: isNew ? '<div class="preview">Dinheiro emprestado, fiado, divisão de contas, acordos com amigos e família: controle quem te deve e a quem você deve.</div>' : '',
+    fields: [
+      { name: 'kind', type: 'seg', label: 'Tipo', value: i.kind, options: [{ v: 'receber', l: 'Me devem' }, { v: 'pagar', l: 'Eu devo' }] },
+      { name: 'person', label: 'Pessoa', value: i.person || '', required: true, half: true, placeholder: 'Ex.: João, Maria…', maxlength: 60 },
+      { name: 'phone', type: 'tel', label: 'WhatsApp da pessoa (opcional)', value: i.phone ? fmtPhone(i.phone) : '', half: true, placeholder: '(11) 98888-7777' },
+      { name: 'desc', label: 'Descrição', value: i.desc || '', required: true, placeholder: 'Ex.: Empréstimo, conta do bar, fiado…' },
+      { name: 'amount', type: 'money', label: 'Valor total', value: i.amount ?? '', required: true, half: true },
+      { name: 'date', type: 'date', label: 'Data', value: i.date, required: true, half: true },
+      { name: 'dueDate', type: 'date', label: 'Data combinada para pagar', value: i.dueDate || '', half: true },
+      ...(isNew && S.accounts.length ? [{ name: 'accountId', type: 'select', label: 'Movimentar uma conta agora?', half: true, value: '', options: [{ v: '', l: 'Não movimentar' }, ...accOpts()], hint: 'Ex.: o dinheiro saiu da sua conta ao emprestar.' }] : []),
+      { name: 'notes', type: 'textarea', label: 'Observações', value: i.notes || '' },
+    ],
+    onSubmit(v) {
+      const phone = v.phone ? normPhone(v.phone) : '';
+      if (v.phone && !phone) return 'WhatsApp inválido. Use DDD + número, ex.: (11) 98888-7777.';
+      if (!isNew && v.amount < infPaid(i)) return `O valor não pode ser menor que o já pago (${money(infPaid(i), 1)}).`;
+      const data = { kind: v.kind, person: v.person, phone, desc: v.desc, amount: v.amount, date: v.date, dueDate: v.dueDate, notes: v.notes };
+      if (!isNew) { Object.assign(i, data); return; }
+      const id = uid();
+      S.informal.push({ id, created: today(), payments: [], ...data });
+      if (v.accountId) S.tx.push({ id: uid(), type: v.kind === 'receber' ? 'expense' : 'income', desc: `${v.kind === 'receber' ? 'Emprestado para' : 'Recebido de'} ${v.person}: ${v.desc}`, amount: v.amount, date: v.date, payDate: v.date, accountId: v.accountId, category: v.kind === 'receber' ? 'informal_out' : 'informal_in', paid: true, informalId: id });
+    },
+    onDelete: isNew ? null : () => {
+      S.tx.forEach(t => { if (t.informalId === i.id) { delete t.informalId; delete t.payId; } });
+      S.informal = S.informal.filter(x => x !== i);
+    },
+  });
+}
+function payInformalForm(i) {
+  const left = infLeft(i), rec = i.kind === 'receber';
+  if (left <= 0) return toast('Esta conta já está quitada.');
+  openForm({
+    title: rec ? `Receber de ${i.person}` : `Pagar ${i.person}`,
+    intro: `<div class="preview"><b>${esc(i.desc)}</b> · total ${money(i.amount, 1)} · falta <b>${money(left, 1)}</b></div>`,
+    fields: [
+      { name: 'amount', type: 'money', label: 'Valor', value: left, required: true, half: true, hint: 'Pode ser parcial.' },
+      { name: 'date', type: 'date', label: rec ? 'Data do recebimento' : 'Data do pagamento', value: today(), required: true, half: true },
+      ...(S.accounts.length ? [{ name: 'accountId', type: 'select', label: 'Conta', value: S.accounts[0].id, options: [...accOpts(), { v: '', l: 'Não movimentar conta (dinheiro fora do app)' }] }] : []),
+    ],
+    submit: rec ? 'Confirmar recebimento' : 'Confirmar pagamento', cancel: 'Não confirmar',
+    log: v => ['pay', `${rec ? 'Recebido de' : 'Pago a'} ${i.person}: ${i.desc}`, v.amount],
+    onSubmit(v) {
+      if (v.amount > left) return `O valor passa do que falta (${money(left, 1)}).`;
+      const pid = uid();
+      i.payments.push({ id: pid, amount: v.amount, date: v.date, accountId: v.accountId || null });
+      if (v.accountId) S.tx.push({ id: uid(), type: rec ? 'income' : 'expense', desc: `${rec ? 'Recebido de' : 'Pago a'} ${i.person}: ${i.desc}`, amount: v.amount, date: v.date, payDate: v.date, accountId: v.accountId, category: rec ? 'informal_in' : 'informal_out', paid: true, informalId: i.id, payId: pid });
+      return { msg: infLeft(i) <= 0 ? 'Quitado! 🎉' : 'Pagamento registrado ✓' };
+    },
+  });
+}
+function reminderForm() {
+  openForm({
+    title: 'Lembretes de contas',
+    intro: '<div class="preview">Cadastre o seu WhatsApp para enviar a si mesmo o resumo das contas que estão vencendo. O número fica salvo só neste aparelho.</div>',
+    fields: [
+      { name: 'phone', type: 'tel', label: 'Seu WhatsApp (com DDD)', value: S.settings.phone ? fmtPhone(S.settings.phone) : '', placeholder: '(11) 98888-7777', hint: 'Brasil: DDD + número. Outros países: comece com + e o código do país.' },
+      { name: 'remindDays', type: 'number', label: 'Avisar quantos dias antes do vencimento', value: S.settings.remindDays, min: 0, max: 30 },
+    ],
+    log: () => ['sys', 'Lembretes configurados'],
+    onSubmit(v) {
+      const phone = v.phone ? normPhone(v.phone) : '';
+      if (v.phone && !phone) return 'Número inválido. Use DDD + número, ex.: (11) 98888-7777.';
+      S.settings.phone = phone; S.settings.remindDays = v.remindDays | 0;
+    },
+  });
+}
+function reminderText(list) {
+  const t = today(), total = list.reduce((s, u) => s + u.amount, 0);
+  const when = u => u.date < t ? `⚠️ atrasada desde ${fdate(u.date)}` : u.date === t ? '*vence HOJE*' : u.date === addDays(t, 1) ? 'vence amanhã' : `vence ${fdate(u.date)}`;
+  return `🔔 *Dinheirado — contas a pagar*\n\n${list.map(u => `• ${u.desc} — ${BRL.format(u.amount / 100)} — ${when(u)}`).join('\n')}\n\n*Total: ${BRL.format(total / 100)}*`;
+}
+function reminderBanner() {
+  const list = dueSoon(); if (!list.length) return '';
+  const total = list.reduce((s, u) => s + u.amount, 0), late = list.filter(u => u.date < today()).length;
+  return `<div class="card banner"><span class="bell" aria-hidden="true">🔔</span><div class="grow"><b>${list.length} conta(s) a pagar</b> ${S.settings.remindDays ? `nos próximos ${S.settings.remindDays} dia(s)` : 'hoje'}${late ? ` · <span class="neg">${late} atrasada(s)</span>` : ''} · total <b>${money(total)}</b></div><div class="btns"><a class="btn wa sm" href="${esc(waLink(S.settings.phone, reminderText(list)))}" target="_blank" rel="noopener noreferrer">${icon('wa', 15)} Lembrete no WhatsApp</a><button class="btn sm" data-action="exportICS">${icon('cal', 15)} Calendário</button>${S.settings.phone ? '' : '<button class="btn sm ghost" data-action="reminders">Cadastrar número</button>'}</div></div>`;
+}
+function exportICS() {
+  const t = today(), list = upcoming(90).filter(u => u.type !== 'income' && u.date >= t);
+  if (!list.length) return toast('Nenhuma conta a pagar nos próximos 90 dias.', 'err');
+  const D = x => x.replace(/-/g, ''), E = x => String(x).replace(/[\;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+  const h = x => { let n = 0; for (const ch of x) n = (n * 31 + ch.codePointAt(0)) >>> 0; return n.toString(36); };
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), n = S.settings.remindDays | 0;
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dinheirado//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Dinheirado - contas'];
+  for (const u of list) {
+    L.push('BEGIN:VEVENT', `UID:${D(u.date)}-${h(u.desc + u.type)}@dinheirado`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${D(u.date)}`, `DTEND;VALUE=DATE:${D(addDays(u.date, 1))}`,
+      `SUMMARY:${E(`💸 Pagar: ${u.desc} — ${BRL.format(u.amount / 100)}`)}`, `DESCRIPTION:${E(`Conta registrada no Dinheirado. Valor: ${BRL.format(u.amount / 100)}. Vencimento: ${fdateFull(u.date)}.`)}`, 'TRANSP:TRANSPARENT');
+    if (n > 0) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${E(`${u.desc} vence em ${n} dia(s)`)}`, `TRIGGER:-P${n - 1}DT15H`, 'END:VALARM');
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${E(`${u.desc} vence hoje`)}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  download('dinheirado-contas.ics', L.join('\r\n'), 'text/calendar;charset=utf-8');
+  logAct('sys', `Exportado para o calendário: ${list.length} conta(s)`);
+  save();
+  toast(`${list.length} conta(s) exportada(s) — abra o arquivo para adicionar ao calendário`);
+}
+async function checkReminders(force) {
+  const st = S.settings;
+  if (!st.notify || !notifOK() || (!force && st.lastNotified === today())) return;
+  const list = dueSoon(); if (!list.length) { if (force) toast('Nenhuma conta vencendo no período.'); return; }
+  const total = list.reduce((x, u) => x + u.amount, 0);
+  const title = `🔔 ${list.length} conta(s) para pagar — ${BRL.format(total / 100)}`;
+  const body = list.slice(0, 5).map(u => `${u.desc}: ${BRL.format(u.amount / 100)} (${u.date < today() ? 'atrasada' : u.date === today() ? 'hoje' : fdate(u.date)})`).join('\n');
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.showNotification(title, { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'dinheirado-lembrete' });
+    else new Notification(title, { body, icon: 'icons/icon-192.png' });
+    st.lastNotified = today(); save();
+  } catch (e) { console.warn('Notificação:', e); }
+}
+const skeleton = () => `<div aria-busy="true" aria-label="Carregando"><div class="grid g4">${'<div class="skel h90"></div>'.repeat(4)}</div><div class="grid g2 section"><div class="skel h220"></div><div class="skel h220"></div></div><div class="skel h300 section"></div></div>`;
+function countUp(root) {
+  if (S.settings.hide || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const targets = [];
+  for (const el of $$('.kpi .val, .chip .val, .big-num, .cc-val', root)) {
+    const t = el.children.length === 1 ? el.firstElementChild : el;
+    if (t.children.length) continue;
+    const txt = t.textContent.trim();
+    if (!/^-?R\$\s?[\d.]+,\d{2}$/.test(txt)) continue;
+    const c = parseMoney(txt); if (c) targets.push([t, c]);
+  }
+  if (!targets.length) return;
+  const t0 = performance.now(), dur = 750;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    for (const [el, c] of targets) el.textContent = BRL.format(Math.round(c * e) / 100);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function rankList(items) {
+  if (!items.length) return empty('📭', 'Sem gastos', 'Nenhum gasto registrado no período.');
+  const max = items[0].amount, tot = items.reduce((x, i) => x + i.amount, 0);
+  return `<div class="list">${items.map((x, k) => { const c = cat(x.category); return `<div class="row" ${x.act} role="button" tabindex="0"><div class="rank">${k + 1}º</div><div class="ic" style="--c:${col(c.color)}">${esc(c.icon)}</div><div class="grow"><div class="t">${esc(x.desc)}</div><div class="s">${fdateFull(x.date)} · ${esc(c.name)} · ${esc(x.where)}</div><div class="rank-bar"><i style="width:${(x.amount / max * 100).toFixed(1)}%;--c:${col(c.color)}"></i></div></div><div class="amt">${money(x.amount)}<small>${(x.amount / tot * 100).toFixed(1)}%</small></div></div>`; }).join('')}</div>`;
+}
+function topCardHome(m) {
+  const items = topExpenses('mes', m).slice(0, 5);
+  return items.length ? `<div class="card"><div class="card-head"><h3>Maiores gastos do mês</h3><button class="link" data-action="goTop">Ver ranking</button></div>${rankList(items)}</div>` : '';
+}
+function infCard(i) {
+  const paid = infPaid(i), left = infLeft(i), rec = i.kind === 'receber', late = i.dueDate && i.dueDate < today();
+  const color = rec ? '#22c55e' : '#f43f5e';
+  const msg = rec
+    ? `Olá, ${i.person}! Tudo bem? 😊 Passando para lembrar do valor de ${BRL.format(left / 100)} referente a "${i.desc}"${i.dueDate ? `, combinado para ${fdateFull(i.dueDate)}` : ''}. Obrigado!`
+    : `🔔 Lembrete Dinheirado: pagar ${BRL.format(left / 100)} para ${i.person} (${i.desc})${i.dueDate ? ` até ${fdateFull(i.dueDate)}` : ''}.`;
+  const wa = rec ? (i.phone ? waLink(i.phone, msg) : '') : waLink(S.settings.phone, msg);
+  return `<div class="card">
+    <div class="pot-head"><div class="avatar" style="--c:${color}">${esc((i.person || '?').trim().charAt(0).toUpperCase())}</div><div class="grow"><h3>${esc(i.person)}</h3><div class="muted" style="font-size:12.5px">${esc(i.desc)} · desde ${fdateFull(i.date)}</div></div><button class="icon-btn" data-action="editInformal" data-id="${i.id}" aria-label="Editar">${icon('more', 18)}</button></div>
+    <div class="kv" style="padding:0 0 6px"><span>${rec ? 'Falta receber' : 'Falta pagar'}</span><strong class="big-num ${rec ? 'pos' : 'neg'}" style="font-size:20px">${money(left)}</strong></div>
+    ${progress(i.amount ? paid / i.amount * 100 : 0, color)}
+    <div class="ra" style="justify-content:space-between;margin-top:6px;font-size:12.5px"><span class="muted">${money(paid)} de ${money(i.amount)} pagos</span>${i.dueDate ? pill(`${late ? 'atrasado · ' : 'até '}${fdateFull(i.dueDate)}`, late ? 'neg' : 'info') : ''}</div>
+    <div class="btns" style="margin-top:12px"><button class="btn primary sm" data-action="payInformal" data-id="${i.id}">${rec ? 'Registrar recebimento' : 'Registrar pagamento'}</button>${wa ? `<a class="btn wa sm" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">${icon('wa', 14)} ${rec ? 'Cobrar no WhatsApp' : 'Lembrar no WhatsApp'}</a>` : ''}</div>
+    ${i.payments.length ? `<details class="pays"><summary>${i.payments.length} pagamento(s) registrado(s)</summary><div class="list">${i.payments.map(x => `<div class="row"><div class="grow"><div class="t">${money(x.amount)}</div><div class="s">${fdateFull(x.date)}${x.accountId ? ' · ' + esc(acc(x.accountId)?.name || '') : ' · fora das contas'}</div></div><button class="btn sm ghost" data-action="unpayInf" data-id="${i.id}" data-pid="${x.id}">Desfazer</button></div>`).join('')}</div></details>` : ''}
+    ${i.notes ? `<p class="muted" style="font-size:13px;margin:8px 0 0">${esc(i.notes)}</p>` : ''}
+  </div>`;
+}
+const histRow = (x, rec) => row({ ic: x.ic, color: x.color, title: esc(x.desc), sub: x.sub, amt: money(x.amount), tone: rec ? 'pos' : '', act: x.act, extra: `<button class="btn sm ghost" ${x.undo}>↩ Desfazer</button>` });
+
 /* ===================== Views ===================== */
 function welcome() {
   return `<div class="welcome">
@@ -854,6 +1111,7 @@ const VIEWS = {
     return `
     <div class="hero"><div><h2>${hi}${S.settings.name ? ', ' + esc(S.settings.name) : ''} 👋</h2><p>${dayLabel(today())} · resumo de ${MONTHS[+cm.slice(5) - 1]}</p></div>
       <div class="btns hide-sm"><button class="btn" data-action="newTx" data-type="income">${icon('up', 16)} Receita</button><button class="btn" data-action="newTx" data-type="expense">${icon('down', 16)} Despesa</button><button class="btn" data-action="newPurchase">${icon('card', 16)} Compra no cartão</button></div></div>
+    ${reminderBanner()}
     <div class="grid g4">
       ${kpi(`${icon('wallet', 15)} Saldo disponível`, `<span class="${avail < 0 ? 'neg' : ''}">${money(avail)}</span>`, `${S.accounts.filter(a => !SAVING_TYPES.includes(a.type)).length} conta(s)`, 'accent')}
       ${kpi(`${icon('piggy', 15)} Dinheiro guardado`, money(saved), `${S.pots.length} cofrinho(s) + poupança/invest.`)}
@@ -893,6 +1151,7 @@ const VIEWS = {
     <div class="grid g2 section">
       ${budg.length ? `<div class="card"><div class="card-head"><h3>Orçamentos do mês</h3><button class="link" data-action="nav" data-to="orcamentos">Ver todos</button></div>${budg.slice(0, 5).map(([id, lim]) => budgetLine(cat(id), sp[id] || 0, lim)).join('')}</div>` : ''}
       ${S.pots.length ? `<div class="card"><div class="card-head"><h3>Cofrinhos</h3><button class="link" data-action="nav" data-to="guardado">Ver todos</button></div>${S.pots.slice(0, 4).map(p => { const b = potBalance(p); return `<div style="margin:10px 0"><div class="kv" style="padding:0 0 6px"><span>${esc(p.icon)} ${esc(p.name)}</span><strong>${money(b)}${p.goal ? ` <span class="muted" style="font-weight:400">/ ${money(p.goal)}</span>` : ''}</strong></div>${p.goal ? progress(b / p.goal * 100, p.color) : ''}</div>`; }).join('')}</div>` : ''}
+      ${topCardHome(cm)}
     </div>`;
   },
 
@@ -1054,10 +1313,6 @@ const VIEWS = {
     const items = Object.entries(sp).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: cat(k).name, value: v, color: cat(k).color }));
     const hist = Array.from({ length: 6 }, (_, i) => { const k = addM(m, i - 5), d = monthData(k); return { k, d }; });
     const avgExp = hist.reduce((s, h) => s + h.d.totalExp, 0) / 6;
-    const top = [];
-    for (const t of S.tx) if (t.type === 'expense' && mkey(t.date) === m) top.push({ desc: t.desc, amount: t.amount, category: t.category, sub: acc(t.accountId)?.name || '' });
-    for (const c of S.cards) for (const it of invoiceItems(c, m)) top.push({ desc: it.desc + (it.n > 1 ? ` (${it.i}/${it.n})` : ''), amount: it.amount, category: it.category, sub: c.name });
-    top.sort((a, b) => b.amount - a.amount);
     const rate = md.totalInc ? (md.totalInc - md.totalExp) / md.totalInc * 100 : 0;
     return `
     <div class="toolbar">${monthNav(m)}<button class="btn" data-action="exportCSV">Exportar CSV</button></div>
@@ -1071,7 +1326,44 @@ const VIEWS = {
       <div class="card">${secHead('Gastos por categoria')}${donut(items)}</div>
       <div class="card">${secHead('Receitas x despesas (6 meses)')}${bars(hist.map(h => ({ label: mshort(h.k), values: [h.d.totalInc, h.d.totalExp] })), [{ name: 'Receitas', color: 'var(--pos)' }, { name: 'Despesas', color: 'var(--neg)' }])}</div>
     </div>
-    <div class="section card">${secHead('Maiores gastos do mês')}${top.length ? `<div class="list">${top.slice(0, 8).map(x => { const c = cat(x.category); return row({ ic: esc(c.icon), color: c.color, title: esc(x.desc), sub: `${esc(c.name)} · ${esc(x.sub)}`, amt: money(x.amount) }); }).join('')}</div>` : empty('📭', 'Sem gastos', 'Nenhum gasto registrado neste mês.')}</div>`;
+    <div class="section card">${secHead('Maiores gastos', `<div class="tabs">${[['mes', 'No mês'], ['3m', '3 meses'], ['ano', 'No ano']].map(([k, l]) => `<button class="${ui.topPeriod === k ? 'on' : ''}" data-action="topPeriod" data-p="${k}">${l}</button>`).join('')}</div>`)}${rankList(topExpenses(ui.topPeriod).slice(0, 15))}</div>`;
+  },
+
+  informais() {
+    if (!S.informal.length) return `<div class="card">${empty('🤝', 'Contas e pagamentos informais', 'Registre dinheiro que você emprestou, fiado, divisão de contas com amigos e dívidas com a família. Acompanhe pagamentos parciais e cobre pelo WhatsApp.', '<button class="btn primary" data-action="newInformal">+ Adicionar</button>')}</div>`;
+    const open = S.informal.filter(i => infLeft(i) > 0), done = S.informal.filter(i => infLeft(i) <= 0);
+    const sumL = arr => arr.reduce((x, i) => x + infLeft(i), 0), byDue = (a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9');
+    const rec = open.filter(i => i.kind === 'receber').sort(byDue), pay = open.filter(i => i.kind === 'pagar').sort(byDue);
+    const late = open.filter(i => i.dueDate && i.dueDate < today()).length;
+    return `
+    <div class="toolbar"><div></div><button class="btn primary" data-action="newInformal">+ Nova conta informal</button></div>
+    <div class="grid g4">${kpi('Me devem', `<span class="pos">${money(sumL(rec))}</span>`, `${rec.length} conta(s)`)}${kpi('Eu devo', `<span class="neg">${money(sumL(pay))}</span>`, `${pay.length} conta(s)`)}${kpi('Saldo informal', money(sumL(rec) - sumL(pay)))}${kpi('Atrasadas', String(late), late ? 'passaram da data combinada' : 'tudo em dia')}</div>
+    <div class="grid g2 section">
+      <div>${secHead('💚 Me devem')}${rec.length ? `<div class="stack">${rec.map(infCard).join('')}</div>` : `<div class="card">${empty('✅', 'Ninguém te deve', '')}</div>`}</div>
+      <div>${secHead('🧾 Eu devo')}${pay.length ? `<div class="stack">${pay.map(infCard).join('')}</div>` : `<div class="card">${empty('🎉', 'Você não deve nada', '')}</div>`}</div>
+    </div>
+    ${done.length ? `<div class="section card">${secHead('Quitadas')}<div class="list">${done.map(i => row({ ic: '✔️', color: '#22c55e', title: `${esc(i.person)} — ${esc(i.desc)}`, sub: `${i.kind === 'receber' ? 'recebido' : 'pago'} · ${fdateFull(i.payments.at(-1)?.date || i.date)}`, amt: money(i.amount), act: `data-action="editInformal" data-id="${i.id}"` })).join('')}</div></div>` : ''}`;
+  },
+
+  historico() {
+    const tabs = [['pagas', 'Contas pagas'], ['recebidas', 'Recebimentos'], ['atividades', 'Atividades']];
+    const head = `<div class="toolbar"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="${ui.histTab === k ? 'on' : ''}" data-action="histTab" data-tab="${k}">${l}</button>`).join('')}</div>${ui.histTab === 'atividades' ? (S.log.length ? '<button class="btn ghost sm" data-action="clearLog">Limpar atividades</button>' : '') : monthNav(ui.month)}</div>`;
+    if (ui.histTab === 'atividades') {
+      if (!S.log.length) return head + `<div class="card">${empty('🕘', 'Nenhuma atividade ainda', 'Tudo o que você criar, editar, pagar ou excluir aparece aqui, com data e hora.')}</div>`;
+      const KI = { form: ['✏️', '#3b82f6'], pay: ['✅', '#22c55e'], unpay: ['↩️', '#f59e0b'], del: ['🗑️', '#ef4444'], skip: ['⏭️', '#64748b'], sys: ['⚙️', '#64748b'] };
+      let html = '', last = '';
+      for (const l of S.log.slice(0, 300)) {
+        const d = new Date(l.at), day = iso(d);
+        if (day !== last) { html += `<div class="day-head">${dayLabel(day)}</div>`; last = day; }
+        const [ic, c] = KI[l.kind] || KI.form;
+        html += `<div class="row"><div class="time">${hhmm(d)}</div><div class="ic" style="--c:${c}">${ic}</div><div class="grow"><div class="t">${esc(l.text)}</div></div>${l.amount ? `<div class="amt">${money(l.amount)}</div>` : ''}</div>`;
+      }
+      return head + `<div class="card"><div class="list">${html}</div>${S.log.length > 300 ? '<p class="muted" style="font-size:12.5px">Mostrando as 300 atividades mais recentes.</p>' : ''}</div>`;
+    }
+    const rec = ui.histTab === 'recebidas', items = paidItems(ui.month, rec);
+    const total = items.reduce((x, i) => x + i.amount, 0), big = items.reduce((a, x) => !a || x.amount > a.amount ? x : a, null);
+    return head + `<div class="grid g4">${kpi(rec ? 'Total recebido' : 'Total pago', `<span class="${rec ? 'pos' : ''}">${money(total)}</span>`, mlabel(ui.month))}${kpi(rec ? 'Recebimentos' : 'Contas pagas', String(items.length))}${kpi(rec ? 'Maior recebimento' : 'Maior pagamento', big ? money(big.amount) : '—', big ? esc(big.desc) : '')}</div>
+      <div class="section card">${items.length ? `<div class="list">${items.map(x => histRow(x, rec)).join('')}</div>` : empty(rec ? '💰' : '🧾', rec ? 'Nada recebido' : 'Nenhuma conta paga', `Nada registrado em ${mlabel(ui.month)}.`)}</div>`;
   },
 
   ajustes() {
@@ -1088,6 +1380,13 @@ const VIEWS = {
         <p class="muted" style="margin-top:0;font-size:14px">Seus dados ficam salvos apenas neste aparelho/navegador. Nada é enviado para servidores.</p>
         <div class="kv"><span>Bloqueio por PIN</span><strong>${s.pin ? '<span class="pos">Ativado</span>' : 'Desativado'}</strong></div>
         <div class="btns" style="margin-top:8px"><button class="btn sm" data-action="setPin">${s.pin ? 'Alterar PIN' : 'Ativar PIN'}</button>${s.pin ? '<button class="btn sm" data-action="removePin">Remover PIN</button><button class="btn sm" data-action="lockNow">Bloquear agora</button>' : ''}</div>
+      </div>
+      <div class="card pad-lg"><div class="card-head"><h3>🔔 Lembretes de contas</h3></div>
+        <div class="kv"><span>Seu WhatsApp</span><strong>${s.phone ? esc(fmtPhone(s.phone)) : '<span class="muted">não cadastrado</span>'}</strong></div>
+        <div class="kv"><span>Avisar com antecedência</span><strong>${s.remindDays} dia(s)</strong></div>
+        <div class="kv"><span>Notificações no aparelho</span><strong>${s.notify && notifOK() ? '<span class="pos">Ativadas</span>' : 'Desativadas'}</strong></div>
+        <div class="btns" style="margin-top:10px"><button class="btn primary sm" data-action="reminders">${s.phone ? 'Alterar número / dias' : 'Cadastrar número'}</button><a class="btn wa sm" href="${esc(waLink(s.phone, dueSoon().length ? reminderText(dueSoon()) : '✅ Dinheirado: lembretes de contas configurados!'))}" target="_blank" rel="noopener noreferrer">${icon('wa', 14)} Enviar lembrete agora</a><button class="btn sm" data-action="toggleNotify">${s.notify && notifOK() ? 'Desativar notificações' : 'Ativar notificações'}</button><button class="btn sm" data-action="exportICS">${icon('cal', 14)} Exportar para calendário</button></div>
+        <p class="muted" style="font-size:12.5px;margin-bottom:0">O WhatsApp abre com a mensagem pronta: é só tocar em enviar. As notificações aparecem ao abrir o app. Para alertas automáticos com o app fechado, use <b>Exportar para calendário</b>: cada conta vira um evento com alarme no seu calendário (Google, iPhone, Outlook).</p>
       </div>
       <div class="card pad-lg"><div class="card-head"><h3>Backup e dados</h3></div>
         <p class="muted" style="margin-top:0;font-size:14px">Faça backup regularmente para não perder nada e para levar seus dados para outro aparelho (celular ↔ computador).</p>
@@ -1190,7 +1489,7 @@ function itemRow(it) {
   const x = it.x;
   if (it.k === 'p') {
     const c = cat(x.category), cd = card(x.cardId);
-    return row({ ic: esc(c.icon), color: c.color, title: esc(x.desc), sub: `💳 ${esc(cd?.name || 'Cartão')} · ${esc(c.name)} · ${x.n > 1 ? `${x.n}x de ${money(instAmount(x, 1))}` : 'à vista'} · fatura ${mshort(x.firstKey)}`, amt: x.total < 0 ? signed(x.total, '+') : signed(x.total, '-'), tone: x.total < 0 ? 'pos' : '', act: `data-action="editPurchase" data-id="${x.id}"` });
+    return row({ ic: esc(c.icon), color: c.color, title: esc(x.desc), sub: `💳 ${esc(cd?.name || 'Cartão')} · ${esc(c.name)} · ${x.n > 1 ? `${x.n}x de ${money(instAmount(x, 1))}` : 'à vista'} · paga em ${cd ? fdateFull(invoiceDates(cd, x.firstKey).due) : mshort(x.firstKey)} (fatura)`, amt: x.total < 0 ? signed(x.total, '+') : signed(x.total, '-'), tone: x.total < 0 ? 'pos' : '', act: `data-action="editPurchase" data-id="${x.id}"` });
   }
   if (it.k === 'o') {
     const r = x.r, c = cat(r.category);
@@ -1208,7 +1507,9 @@ function itemRow(it) {
   const d = (map[t.type] || map.expense)();
   const occ = t.recurringId ? byId(S.recurring, t.recurringId) : null;
   const tag = occ?.end ? ` · parcela ${monthDiff(occ.start, t.occ) + 1}/${monthDiff(occ.start, occ.end) + 1}` : occ ? ' · fixa' : '';
-  return row({ ic: d.ic, color: d.color, title: esc(t.desc), sub: d.sub + tag + (t.paid ? '' : ` · <span class="${t.date < today() ? 'neg' : 'warn'}">${t.date < today() ? 'atrasado' : 'agendado'}</span>`), amt: signed(t.amount, d.sign), tone: t.paid ? d.tone : 'muted', act: `data-action="editTx" data-id="${t.id}"`, extra: t.paid ? '' : `<button class="btn sm" data-action="payTx" data-id="${t.id}">${t.type === 'income' ? 'Receber' : 'Pagar'}</button>` });
+  const due = txDue(t), late = !t.paid && due < today();
+  const dateInfo = ['income', 'expense'].includes(t.type) ? (t.paid ? (due !== t.date ? ` · ${t.type === 'income' ? 'recebido' : 'pago'} em ${fdate(due)}` : '') : ` · <span class="${late ? 'neg' : 'warn'}">${late ? 'atrasado desde' : 'vence'} ${fdate(due)}</span>`) : '';
+  return row({ ic: d.ic, color: d.color, title: esc(t.desc), sub: d.sub + tag + dateInfo, amt: signed(t.amount, d.sign), tone: t.paid ? d.tone : 'muted', act: `data-action="editTx" data-id="${t.id}"`, extra: t.paid ? '' : `<button class="btn sm" data-action="payTx" data-id="${t.id}">${t.type === 'income' ? 'Receber' : 'Pagar'}</button>` });
 }
 
 function planNextMonth() {
@@ -1299,10 +1600,11 @@ function planProjection() {
 /* ===================== Render / navegação ===================== */
 const ROUTES = [
   ['inicio', 'Início', 'home'], ['lancamentos', 'Lançamentos', 'list'], ['cartoes', 'Cartões', 'card'], ['planejamento', 'Planejamento', 'target'],
-  ['guardado', 'Guardado', 'piggy'], ['fixas', 'Fixas e parcelas', 'repeat'], ['orcamentos', 'Orçamentos', 'pie'], ['contas', 'Contas', 'wallet'],
-  ['relatorios', 'Relatórios', 'chart'], ['ajustes', 'Ajustes', 'gear'],
+  ['guardado', 'Guardado', 'piggy'], ['fixas', 'Fixas e parcelas', 'repeat'], ['informais', 'Informais', 'users'], ['orcamentos', 'Orçamentos', 'pie'],
+  ['contas', 'Contas', 'wallet'], ['historico', 'Histórico', 'clock'], ['relatorios', 'Relatórios', 'chart'], ['ajustes', 'Ajustes', 'gear'],
 ];
 const BOTTOM = ['inicio', 'lancamentos', 'cartoes', 'planejamento'];
+let paintTimer = 0;
 function render() {
   const [r, arg] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
   ui.route = VIEWS[r] ? r : 'inicio'; ui.arg = arg ? decodeURIComponent(arg) : null;
@@ -1311,9 +1613,15 @@ function render() {
   const title = ui.route === 'cartao' ? (card(ui.arg)?.name || 'Cartão') : def ? def[1] : 'Dinheirado';
   $('#title').textContent = ui.route === 'inicio' ? 'Dinheirado' : title;
   document.title = ui.route === 'inicio' ? 'Dinheirado' : `${title} · Dinheirado`;
-  const view = $('#view'), changed = ui.lastRoute !== location.hash;
-  view.innerHTML = VIEWS[ui.route]();
-  if (changed) { view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); window.scrollTo(0, 0); ui.lastRoute = location.hash; }
+  const view = $('#view'), changed = ui.lastRoute !== location.hash, first = ui.lastRoute === null;
+  ui.lastRoute = location.hash;
+  clearTimeout(paintTimer);
+  const paint = () => {
+    view.innerHTML = VIEWS[ui.route]();
+    if (changed) { view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); countUp(view); }
+  };
+  if (changed && !first) { view.classList.remove('enter'); view.innerHTML = skeleton(); window.scrollTo(0, 0); paintTimer = setTimeout(paint, 110); }
+  else { if (changed) window.scrollTo(0, 0); paint(); }
   $('#sidenav').innerHTML = ROUTES.map(([id, t, ic]) => `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}"${navRoute === id ? ' aria-current="page"' : ''}>${icon(ic)}${t}</a>`).join('');
   $('#bottomnav').innerHTML = BOTTOM.map(id => { const [, t, ic] = ROUTES.find(x => x[0] === id); return `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}">${icon(ic, 22)}<span>${t === 'Planejamento' ? 'Planejar' : t}</span></a>`; }).join('') + `<button data-action="more" class="${BOTTOM.includes(navRoute) ? '' : 'on'}">${icon('more', 22)}<span>Mais</span></button>`;
   $('#eyeBtn').innerHTML = icon(S.settings.hide ? 'eyeOff' : 'eye', 18);
@@ -1336,6 +1644,7 @@ const A = {
       ['newTx', 'expense', '🧾', 'Despesa', 'Gasto pago com conta/dinheiro'], ['newTx', 'income', '💰', 'Receita', 'Salário, extra, rendimento'],
       ['newPurchase', '', '💳', 'Compra no cartão', 'À vista ou parcelada'], ['newTx', 'transfer', '⇄', 'Transferência', 'Entre suas contas'],
       ['newRec', '', '🔁', 'Conta fixa / parcelada', 'Aluguel, financiamento, carnê'], ['quickSave', '', '🐷', 'Guardar dinheiro', 'Depositar em um cofrinho'],
+      ['scheduleBill', '', '⏰', 'Agendar conta', 'A pagar, com vencimento e lembrete'], ['newInformal', '', '🤝', 'Conta informal', 'Emprestei / devo a alguém'],
       ['newWish', '', '🎯', 'Compra futura', 'Planejar e simular'], ['quickInvoice', '', '✅', 'Pagar fatura', 'Registrar pagamento do cartão'],
     ];
     openModal(`<div class="mhead"><h2>Novo lançamento</h2><button class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div><div class="sheet-grid">${opts.map(([a, t, e, l, s]) => `<button data-action="${a}" data-type="${t}"><span style="font-size:22px">${e}</span>${l}<small>${s}</small></button>`).join('')}</div>`);
@@ -1347,7 +1656,39 @@ const A = {
   navClose: d => { closeModal(); location.hash = '#/' + d.to; },
   newTx: d => txForm(null, d.type || 'expense'),
   editTx: d => { const t = byId(S.tx, d.id); t && txForm(t); },
-  payTx: d => { const t = byId(S.tx, d.id); if (!t) return; t.paid = true; if (t.date > today()) t.date = today(); save(); render(); toast(t.type === 'income' ? 'Recebido ✓' : 'Pago ✓'); },
+  payTx: d => { const t = byId(S.tx, d.id); t && confirmPayForm(t); },
+  unpayTx: d => {
+    const t = byId(S.tx, d.id); if (!t) return;
+    confirmBox(`Desfazer o pagamento de "${t.desc}" (${money(t.amount, 1)})? O valor volta para a conta e a conta volta a ficar pendente.`, () => {
+      if (t.payId) { const inf = byId(S.informal, t.informalId); if (inf) inf.payments = inf.payments.filter(x => x.id !== t.payId); S.tx = S.tx.filter(x => x !== t); }
+      else if (t.recurringId || t.type === 'invoice') S.tx = S.tx.filter(x => x !== t);
+      else t.paid = false;
+      logAct('unpay', `Pagamento desfeito: ${t.desc}`, t.amount); save(); render(); toast('Pagamento desfeito ↩');
+    }, 'Desfazer pagamento', false);
+  },
+  unpayInf: d => {
+    const i = byId(S.informal, d.id), x = i && i.payments.find(y => y.id === d.pid); if (!x) return;
+    confirmBox(`Desfazer o pagamento de ${money(x.amount, 1)} (${i.person})?`, () => {
+      i.payments = i.payments.filter(y => y !== x); S.tx = S.tx.filter(t => t.payId !== x.id);
+      logAct('unpay', `Pagamento desfeito: ${i.person} — ${i.desc}`, x.amount); save(); render(); toast('Pagamento desfeito ↩');
+    }, 'Desfazer pagamento', false);
+  },
+  scheduleBill: () => txForm(null, 'expense', { paid: false, payDate: addDays(today(), 7) }),
+  newInformal: () => informalForm(), editInformal: d => { const i = byId(S.informal, d.id); i && informalForm(i); },
+  payInformal: d => { const i = byId(S.informal, d.id); if (i) payInformalForm(i); },
+  reminders: () => reminderForm(),
+  exportICS: () => exportICS(),
+  async toggleNotify() {
+    if (!('Notification' in window)) return toast('Este navegador não suporta notificações.', 'err');
+    if (S.settings.notify && notifOK()) { S.settings.notify = false; save(); render(); return toast('Notificações desativadas'); }
+    const perm = await Notification.requestPermission().catch(() => 'denied');
+    if (perm !== 'granted') return toast('Permissão negada. Libere as notificações nas configurações do navegador.', 'err');
+    S.settings.notify = true; S.settings.lastNotified = ''; logAct('sys', 'Notificações ativadas'); save(); render(); toast('Notificações ativadas 🔔'); checkReminders(true);
+  },
+  histTab: d => { ui.histTab = d.tab; render(); },
+  topPeriod: d => { ui.topPeriod = d.p; render(); },
+  goTop: () => { ui.month = thisMonth(); ui.topPeriod = 'mes'; location.hash = '#/relatorios'; },
+  clearLog: () => confirmBox('Limpar todo o histórico de atividades? Os lançamentos e pagamentos não são afetados.', () => { S.log = []; save(); render(); toast('Atividades limpas'); }, 'Limpar'),
   newPurchase: d => purchaseForm(null, d.card),
   editPurchase: d => { const p = byId(S.purchases, d.id); p && purchaseForm(p); },
   newCard: () => cardForm(), editCard: d => cardForm(card(d.id)),
@@ -1356,7 +1697,12 @@ const A = {
   editRec: d => { const r = byId(S.recurring, d.id); r && recForm(r); },
   endRec: d => { const r = byId(S.recurring, d.id); if (!r) return; confirmBox(`Encerrar "${r.desc}"? Ela deixará de aparecer a partir do próximo mês (o histórico é mantido).`, () => { r.end = thisMonth() < r.start ? r.start : thisMonth(); save(); render(); toast('Recorrência encerrada'); }, 'Encerrar', false); },
   payOcc: d => { const r = byId(S.recurring, d.id); if (!r) return; if (!S.accounts.length) return needAccount(); payOccForm(r, d.m); },
-  skipOcc: d => { const r = byId(S.recurring, d.id); if (!r) return; r.skip = [...new Set([...(r.skip || []), d.m])]; save(); closeModal(); render(); toast(`${mshort(d.m)} pulado`); },
+  skipOcc: d => {
+    const r = byId(S.recurring, d.id); if (!r) return;
+    confirmBox(`Pular "${r.desc}" em ${mlabel(d.m)}? Ela não será cobrada nem lembrada neste mês.`, () => {
+      r.skip = [...new Set([...(r.skip || []), d.m])]; logAct('skip', `Mês pulado: ${r.desc} (${mshort(d.m)})`, r.amount); save(); render(); toast(`${mshort(d.m)} pulado`);
+    }, 'Pular mês', false);
+  },
   payInvoice: d => { const c = card(d.id); c && payInvoiceForm(c, d.m); },
   quickInvoice() {
     if (!S.cards.length) return toast('Nenhum cartão cadastrado.', 'err');
@@ -1386,7 +1732,7 @@ const A = {
   removePin: () => confirmBox('Remover o bloqueio por PIN?', () => { S.settings.pin = null; save(); render(); toast('PIN removido'); }, 'Remover'),
   lockNow: () => showLock(),
   install: async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice.catch(() => {}); deferredPrompt = null; render(); },
-  exportJSON() { download(`dinheirado-backup-${today()}.json`, JSON.stringify(S, null, 2), 'application/json'); toast('Backup baixado ✓'); },
+  exportJSON() { logAct('sys', 'Backup baixado'); save(); download(`dinheirado-backup-${today()}.json`, JSON.stringify(S, null, 2), 'application/json'); toast('Backup baixado ✓'); },
   importJSON() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = () => {
@@ -1395,23 +1741,24 @@ const A = {
       const rd = new FileReader();
       rd.onload = () => {
         let data; try { data = normalize(JSON.parse(rd.result)); } catch (e) { return toast('Arquivo de backup inválido.', 'err'); }
-        confirmBox(`Restaurar este backup? Os dados atuais serão substituídos (${data.tx.length} lançamentos, ${data.cards.length} cartões).`, () => { const pin = S.settings.pin; S = data; if (!S.settings.pin) S.settings.pin = pin; save(); applyTheme(); render(); toast('Backup restaurado ✓'); }, 'Restaurar', false);
+        confirmBox(`Restaurar este backup? Os dados atuais serão substituídos (${data.tx.length} lançamentos, ${data.cards.length} cartões).`, () => { const pin = S.settings.pin; S = data; if (!S.settings.pin) S.settings.pin = pin; logAct('sys', 'Backup restaurado'); save(); applyTheme(); render(); toast('Backup restaurado ✓'); }, 'Restaurar', false);
       };
       rd.readAsText(f);
     };
     inp.click();
   },
   exportCSV() {
-    const rows = [['Data', 'Tipo', 'Descrição', 'Categoria', 'Conta/Cartão', 'Parcela', 'Valor', 'Status']];
+    const rows = [['Data', 'Pagamento/vencimento', 'Tipo', 'Descrição', 'Categoria', 'Conta/Cartão', 'Parcela', 'Valor', 'Status']];
     const T = { income: 'Receita', expense: 'Despesa', transfer: 'Transferência', invoice: 'Pagamento de fatura', save: 'Guardado', withdraw: 'Retirada' };
     const num = c => (c / 100).toFixed(2).replace('.', ',');
-    for (const t of [...S.tx].sort((a, b) => a.date.localeCompare(b.date))) rows.push([fdateFull(t.date), T[t.type] || t.type, t.desc, t.category ? cat(t.category).name : '', t.type === 'transfer' ? `${acc(t.accountId)?.name || ''} → ${acc(t.toAccountId)?.name || ''}` : acc(t.accountId)?.name || (t.potId ? pot(t.potId)?.name : '') || '', '', num(['income', 'withdraw'].includes(t.type) ? t.amount : -t.amount), t.paid ? 'Efetivado' : 'Pendente']);
-    for (const p of S.purchases) for (let i = 0; i < p.n; i++) { const c = card(p.cardId); const k = addM(p.firstKey, i); rows.push([fdateFull(c ? invoiceDates(c, k).due : k + '-01'), 'Cartão', p.desc, cat(p.category).name, c?.name || '', p.n > 1 ? `${i + 1}/${p.n}` : '', num(-instAmount(p, i)), `Fatura ${mshort(k)}`]); }
+    for (const t of [...S.tx].sort((a, b) => a.date.localeCompare(b.date))) rows.push([fdateFull(t.date), fdateFull(txDue(t)), T[t.type] || t.type, t.desc, t.category ? cat(t.category).name : '', t.type === 'transfer' ? `${acc(t.accountId)?.name || ''} → ${acc(t.toAccountId)?.name || ''}` : acc(t.accountId)?.name || (t.potId ? pot(t.potId)?.name : '') || '', '', num(['income', 'withdraw'].includes(t.type) ? t.amount : -t.amount), t.paid ? 'Efetivado' : 'Pendente']);
+    for (const i0 of S.informal) for (const x of i0.payments) rows.push([fdateFull(i0.date), fdateFull(x.date), i0.kind === 'receber' ? 'Informal (recebido)' : 'Informal (pago)', `${i0.person}: ${i0.desc}`, '', acc(x.accountId)?.name || 'fora das contas', '', num(i0.kind === 'receber' ? x.amount : -x.amount), 'Efetivado']);
+    for (const p of S.purchases) for (let i = 0; i < p.n; i++) { const c = card(p.cardId); const k = addM(p.firstKey, i); rows.push([fdateFull(p.date), fdateFull(c ? invoiceDates(c, k).due : k + '-01'), 'Cartão', p.desc, cat(p.category).name, c?.name || '', p.n > 1 ? `${i + 1}/${p.n}` : '', num(-instAmount(p, i)), `Fatura ${mshort(k)}`]); }
     const csv = '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; }).join(';')).join('\r\n');
     download(`dinheirado-${today()}.csv`, csv, 'text/csv;charset=utf-8'); toast('CSV exportado ✓');
   },
   demo() {
-    const go = () => { const keep = { ...S.settings }; S = demoData(); S.settings = { ...S.settings, theme: keep.theme, pin: keep.pin }; save(); location.hash = '#/inicio'; render(); toast('Dados de exemplo carregados'); };
+    const go = () => { const keep = { ...S.settings }; S = demoData(); S.settings = { ...S.settings, theme: keep.theme, pin: keep.pin, phone: keep.phone, remindDays: keep.remindDays, notify: keep.notify }; save(); location.hash = '#/inicio'; render(); toast('Dados de exemplo carregados'); };
     (S.tx.length || S.accounts.length) ? confirmBox('Substituir seus dados atuais pelos dados de exemplo? Faça um backup antes se quiser mantê-los.', go, 'Substituir') : go();
   },
   reset() { confirmBox('Apagar TODOS os dados deste aparelho? Recomendamos baixar um backup antes.', () => { const theme = S.settings.theme; S = blank(); S.settings.theme = theme; save(); location.hash = '#/inicio'; render(); toast('Dados apagados'); }, 'Apagar tudo'); },
@@ -1462,6 +1809,10 @@ function demoData() {
   const bikePot = { id: uid(), name: 'Bicicleta', icon: '🚲', color: '#f97316', goal: 180000, deadline: addDays(t, 150), initial: 45000, created: t };
   d.pots.push(bikePot);
   d.wishes.push({ id: uid(), name: 'Bicicleta', price: 180000, target: addDays(t, 150), priority: 'media', method: 'avista', cardId: roxo.id, n: 1, potId: bikePot.id, link: '', notes: '', created: t, bought: null });
+  d.informal.push({ id: uid(), kind: 'receber', person: 'Carlos', phone: '', desc: 'Empréstimo para o conserto do carro', amount: 60000, date: dd(-25), dueDate: dd(5), notes: '', created: t, payments: [{ id: uid(), amount: 20000, date: dd(-10), accountId: null }] });
+  d.informal.push({ id: uid(), kind: 'pagar', person: 'Mãe', phone: '', desc: 'Parte do presente da vó', amount: 15000, date: dd(-3), dueDate: dd(2), notes: '', created: t, payments: [] });
+  d.tx.push({ id: uid(), type: 'expense', desc: 'Conta de água', amount: 8540, date: dd(-5), payDate: dd(2), accountId: conta.id, category: 'contas', paid: false });
+  d.log.unshift({ id: uid(), at: new Date().toISOString(), kind: 'sys', text: 'Dados de exemplo carregados', amount: null });
   d.budgets = { alimentacao: 90000, mercado: 120000, transporte: 50000, lazer: 60000, compras: 80000 };
   return d;
 }
@@ -1494,7 +1845,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
@@ -1502,6 +1853,8 @@ window.addEventListener('appinstalled', () => { deferredPrompt = null; render();
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-action]');
   if (!el || el.closest('#lock')) return;
+  const link = e.target.closest('a[href]');
+  if (link && link !== el && el.contains(link)) return;
   const fn = A[el.dataset.action];
   if (fn) { e.preventDefault(); e.stopPropagation(); fn(el.dataset, el); }
 });
@@ -1522,7 +1875,15 @@ window.addEventListener('storage', e => { if (e.key === KEY) { S = load(); apply
 applyTheme();
 render();
 if (S.settings.pin) showLock();
+{
+  const sp = $('#splash');
+  if (sp) setTimeout(() => { sp.classList.add('done'); setTimeout(() => sp.remove(), 450); }, Math.max(0, 550 - performance.now()));
+}
+setTimeout(() => checkReminders(), 1500);
+setInterval(() => checkReminders(), 30 * 60 * 1000);
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded && !$('#modal-root').firstChild) { reloaded = true; location.reload(); } });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW:', err)));
 }
