@@ -6,9 +6,12 @@ Peças prontas nesta pasta:
 |---|---|---|
 | `posts/` | 8 imagens de feed (o post 02 é um carrossel 02a → 02b → 02c) | 1080×1350 PNG |
 | `stories/` | 2 stories | 1080×1920 PNG |
-| `videos/` | 3 Reels + capa (`-capa.jpg`) de cada um | 1080×1920 MP4, 30 fps, sem áudio |
+| `videos/` | 3 Reels com narração + capa (`-capa.jpg`) de cada um | 1080×1920 MP4, 30 fps |
+| `tiktok/` | Série "A Bia e o Dinheirado" (3 episódios) + capas | 1080×1920 MP4, 30 fps, legendas embutidas |
 
-Os vídeos saem sem trilha. Na hora de postar, escolha uma música em alta no próprio Instagram: as faixas do app são liberadas para uso, e arquivos externos podem ser bloqueados por direitos autorais.
+As narrações foram geradas com IA (ElevenLabs): voz "Paulo" nos Reels e "Celina" na personagem Bia. Os vídeos não têm música: escolha uma faixa em alta no próprio Instagram ou TikTok, com volume baixo (10 a 20%) para não cobrir a voz. As faixas do app são liberadas para uso; arquivos externos podem ser bloqueados por direitos autorais.
+
+**Ao postar, ative o aviso de conteúdo gerado por IA** (TikTok: "Conteúdo gerado por IA" nas configurações do post; Instagram: rótulo "IA"). As duas redes exigem esse aviso para voz sintética realista. A Bia é uma personagem fictícia, e o vídeo diz isso na tela ("história fictícia"): não apresente a série como depoimento real.
 
 ## Links com rastreio (UTM)
 
@@ -96,6 +99,33 @@ Entre na lista de espera e receba o convite primeiro, com condição de lançame
 
 `#dinheiradopro #financaspessoais #app #controlefinanceiro`
 
+## Série TikTok: "A Bia e o Dinheirado"
+
+Uma história em 3 partes, contada em primeira pessoa pela Bia, com legendas sincronizadas palavra por palavra. Cada episódio termina com uma pergunta para o público comentar, e os comentários alimentam o próximo episódio.
+
+| Episódio | Gancho (primeiros 3 s) | Pergunta final | Duração |
+|---|---|---|---|
+| `01-dia-12-e-37-reais` | "Dia 12... e eu tinha R$ 37 na conta." | Chuta nos comentários: o que era o buraco? | ~50 s |
+| `02-as-parcelas-invisiveis` | "Se você chutou parcelas... acertou." | Quantas parcelas você paga hoje? Comenta só o número. | ~48 s |
+| `03-tres-meses-depois` | "Três meses depois do dia dos R$ 37..." | Se sobrassem R$ 400 por mês: A) reserva, B) viagem ou C) quitar dívida? | ~60 s |
+
+**Como postar**
+- Um episódio por dia, no mesmo horário (19h a 21h costuma ter mais audiência). Fixe o episódio 1 no perfil.
+- No episódio 2, responda com vídeo ("Responder com vídeo") a um comentário do episódio 1 que tenha chutado "parcelas". Isso conecta as partes e aumenta o alcance.
+- Responda aos comentários na primeira hora. Com as respostas do episódio 3, dá para fazer um 4º vídeo.
+- Na bio do TikTok, use o link com `utm_source=tiktok`: `https://nafftv.github.io/dinheirado/site/?utm_source=tiktok&utm_campaign=bia`
+
+**Legendas do post**
+- Ep. 1: `Dia 12 e R$ 37 na conta. Alguém mais? 😅 Parte 2 amanhã. #financaspessoais #dinheiro #storytime #parcelamento #controlefinanceiro`
+- Ep. 2: `Eram as parcelas. Todas pequenas, todas juntas. Quantas você tem? 👇 #cartaodecredito #parcelas #storytime #educacaofinanceira`
+- Ep. 3: `3 meses depois: o que eu faria com o que sobrou? Vota aí: A, B ou C 👇 #financaspessoais #reservadeemergencia #storytime #dinheirado`
+
+**Episódio 3 ainda sem voz.** A narração dele não foi gerada: o ElevenLabs bloqueou o plano gratuito da conta no meio do processo. O vídeo atual tem só legendas, no tempo estimado do roteiro. Para colocar a voz:
+1. Gere o áudio com a voz "Celina" e o texto de `audio/ep3.txt`. Pode ser no site do ElevenLabs, depois de assinar um plano.
+2. Salve o MP3 em `marketing/src/audio/ep3.mp3`.
+3. Atualize `audio/ep3.json` com o tempo de cada palavra. O ElevenLabs devolve esses tempos junto com o áudio (`words`). Se não tiver os tempos, mantenha os estimados e troque só `"audio": null` por `"audio": "ep3.mp3"`.
+4. Rode `node marketing/src/gerar-tiktok.js 3`.
+
 ## Ativar a lista de espera
 
 A página `site/lista.html` só aceita inscrições depois que você configurar um destino em `site/js/config.js`. Enquanto isso, ela mostra o aviso "A lista ainda não está recebendo inscrições".
@@ -133,4 +163,12 @@ E o gerador de vídeos (precisa também de ffmpeg; aceita `v1`, `v2` ou `v3` par
 node marketing/src/gerar-videos.js
 ```
 
-Os textos ficam em `marketing/src/posts.html`, `reels.html` e `og.html`.
+E a série do TikTok:
+
+```bash
+node marketing/src/gerar-tiktok.js
+```
+
+Para gerar os Reels sem a narração, use `node marketing/src/gerar-videos.js --sem-voz`.
+
+Os textos ficam em `marketing/src/posts.html`, `reels.html`, `tiktok.html` e `og.html`. As narrações e os tempos de cada frase ou palavra ficam em `marketing/src/audio/`.

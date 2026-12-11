@@ -8,7 +8,7 @@ body{margin:0;background:#000}
 .reel.on{display:block}
 .cena{position:absolute;inset:0;display:flex;flex-direction:column;padding:170px 90px 260px;opacity:0;animation:cena var(--dur) linear var(--ini) both}
 .cena.ultima{animation-name:cenaFinal}
-@keyframes cena{0%{opacity:0}4%{opacity:1}96%{opacity:1}100%{opacity:0}}
+@keyframes cena{0%{opacity:0}4%{opacity:1}100%{opacity:1}} /* sem fade-out: a cena seguinte cobre a anterior (crossfade) */
 @keyframes cenaFinal{0%{opacity:0}6%{opacity:1}100%{opacity:1}}
 .escura .cel{background:#06150f;box-shadow:0 60px 110px -40px rgba(0,0,0,.7)}
 .escura .pill{background:var(--verde);color:#062016}.viva .pill{background:#062016;color:var(--verde)}
