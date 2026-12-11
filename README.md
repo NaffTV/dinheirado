@@ -25,6 +25,16 @@ Plataforma de **organização financeira pessoal** para celular e computador. É
 | **Histórico** | Contas pagas e recebimentos de cada mês, com data de pagamento e botão de desfazer, e registro de atividades com data e hora |
 | **Maiores gastos** | Ranking por mês, por 3 meses ou por ano, com a participação de cada gasto no total |
 | **Ajustes** | Tema claro ou escuro, ocultar valores, bloqueio por PIN, categorias personalizadas, backup e restauração (JSON) e dados de exemplo |
+| **Ajustar saldo** | Informe o saldo real do banco e a diferença vira um *ajuste de saldo*, que não entra como receita nem despesa |
+| **Saldo do mês** | Em Lançamentos: saldo no início → receitas → despesas e faturas → balanço → saldo no fim (real nos meses passados, previsto nos demais) |
+| **Importar extrato** | Arquivos OFX e CSV do banco, com prévia, sugestão de categoria, detecção de duplicados e opção de inverter sinais |
+| **Juros na projeção** | Taxas de cheque especial e de rotativo do cartão: a projeção estima os juros de saldo negativo e de fatura vencida |
+| **Criptografia** | Com PIN ativo, dados e anexos são criptografados com AES-256-GCM e chave PBKDF2 (250 mil iterações) derivada do PIN |
+| **Anexos** | Fotos (comprimidas) e PDFs de comprovantes e notas fiscais em lançamentos e compras no cartão |
+| **Antecipar parcelas** | Traz as últimas parcelas para a fatura escolhida, com desconto opcional, e pode ser desfeita |
+| **Meta de economia** | Meta mensal (valor fixo ou % da renda), progresso, histórico de 6 meses e sequência de meses cumpridos |
+| **Compras planejadas** | Status (juntando, pronta, agendada, comprada), histórico de preço, comparação à vista × parcelado (com desconto e juros), melhor mês para comprar e previsão pelo ritmo de economia |
+| **Compras agendadas** | Data e forma de pagamento definidas; entram na projeção, no próximo mês, nos vencimentos, nos lembretes e no calendário. No dia, o app pergunta se deve confirmar, reagendar ou cancelar a compra |
 
 ## Como usar
 
@@ -47,7 +57,8 @@ O Dinheirado não tem servidor, então não envia mensagens sozinho. O botão do
 ## Privacidade e segurança
 - Os dados são guardados no `localStorage` do navegador. Nada é enviado a servidores.
 - Há uma política CSP rígida, o app não usa dependências externas e todo conteúdo digitado é escapado antes de aparecer na tela.
-- O PIN opcional é guardado como hash SHA-256 com salt e o app se bloqueia depois de 1 minuto em segundo plano. Ele protege contra olhares curiosos, mas **não criptografa** os dados.
+- Com o PIN (ou senha) ativo, os dados ficam **criptografados** (AES-256-GCM, chave PBKDF2-SHA-256 com 250 mil iterações) e o app se bloqueia depois de 1 minuto em segundo plano. **Não é possível recuperar o PIN**: se você esquecer, só restaurando um backup.
+- Os anexos ficam no IndexedDB do aparelho, também criptografados quando há PIN. **Eles não entram no backup JSON**, e o arquivo de backup não é criptografado.
 - Para usar o mesmo conjunto de dados no celular e no PC, use **Ajustes → Baixar backup** e **Restaurar backup**.
 
 ## Tecnologia
