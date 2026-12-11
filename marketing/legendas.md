@@ -7,7 +7,7 @@ Peças prontas nesta pasta:
 | `posts/` | 8 imagens de feed (o post 02 é um carrossel 02a → 02b → 02c) | 1080×1350 PNG |
 | `stories/` | 2 stories | 1080×1920 PNG |
 | `videos/` | 3 Reels com narração + capa (`-capa.jpg`) de cada um | 1080×1920 MP4, 30 fps |
-| `videos/04-como-funciona.mp4` | Vídeo explicativo (66 s): como funciona, funcionalidades, site e contato. Não fala em "grátis" | 1080×1920 MP4, 30 fps, narração e legendas |
+| `videos/04-como-funciona.mp4` | Vídeo explicativo: como funciona, funcionalidades e contato. Não fala em "grátis" nem no site | 1080×1920 MP4, 30 fps, narração e legendas |
 | `tiktok/` | Série "A Bia e o Dinheirado" (3 episódios) + capas | 1080×1920 MP4, 30 fps, legendas embutidas |
 
 As narrações foram geradas com IA (ElevenLabs): voz "Paulo" nos Reels e "Celina" na personagem Bia. Os vídeos não têm música: escolha uma faixa em alta no próprio Instagram ou TikTok, com volume baixo (10 a 20%) para não cobrir a voz. As faixas do app são liberadas para uso; arquivos externos podem ser bloqueados por direitos autorais.
@@ -102,7 +102,7 @@ Entre na lista de espera e receba o convite primeiro, com condição de lançame
 
 ## Vídeo "Como funciona" (04)
 
-Um vídeo para apresentar o app a quem ainda não o conhece. Serve para WhatsApp, Status, Reels, TikTok ou para enviar a um contato. Ele explica o que o Dinheirado faz, como usar (3 passos), a previsão do mês, as funcionalidades e a privacidade, e termina com o site e os seus contatos. A narração é da voz "Ana Paula" (ElevenLabs) e o vídeo não menciona que o app é grátis.
+Um vídeo para apresentar o app a quem ainda não o conhece. Serve para WhatsApp, Status, Reels, TikTok ou para enviar a um contato. Ele explica o que o Dinheirado faz, como usar (3 passos), a previsão do mês, as funcionalidades e a privacidade, e termina com os seus contatos (WhatsApp e e-mail). A narração é da voz "Davi" (ElevenLabs). O vídeo não menciona o site nem que o app é grátis.
 
 Os contatos estão em `marketing/src/explica.html` (constante `CONTATO`). Para trocar, edite e rode `node marketing/src/gerar-tiktok.js explica`.
 
