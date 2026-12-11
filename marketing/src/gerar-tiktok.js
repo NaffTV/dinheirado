@@ -10,6 +10,7 @@ const VIDEOS = {
   1: ['tiktok.html?ep=1', 'tiktok/01-dia-12-e-37-reais'],
   2: ['tiktok.html?ep=2', 'tiktok/02-as-parcelas-invisiveis'],
   3: ['tiktok.html?ep=3', 'tiktok/03-tres-meses-depois'],
+  4: ['tiktok.html?ep=4', 'tiktok/04-demitida'],
   explica: ['explica.html', 'videos/04-como-funciona']
 };
 const only = process.argv[2];

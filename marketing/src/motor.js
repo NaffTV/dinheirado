@@ -22,7 +22,7 @@ function iniciarMotor({ roteiro, json, off = 0.25, tail = 2.2, aoTrocarCena = ()
     roteiro.beats.forEach((b, i) => {
       const iw = acha(b.at, cursor); cursor = iw;
       const el = document.createElement('section');
-      el.className = 'beat ' + b.bg; el.innerHTML = b.html; box.appendChild(el);
+      el.className = 'beat ' + b.bg + (b.classe ? ' ' + b.classe : ''); el.innerHTML = b.html; box.appendChild(el);
       const ini = i === 0 ? -1 : W[iw][1] - 0.15;
       beats.push({ ...b, el, ini });
       el.querySelectorAll('.in,.pop,.esq,.carimbo,.cresce,[data-n]').forEach(x => {
@@ -60,7 +60,7 @@ function iniciarMotor({ roteiro, json, off = 0.25, tail = 2.2, aoTrocarCena = ()
       if (e.x.classList.contains('risca')) e.x.style.setProperty('--q', outCubic(clamp((tw - e.t - 0.4) / 0.3)));
       if (e.n) e.x.textContent = (e.x.dataset.pre || '') + brl(e.n * outCubic(clamp((tw - e.t) / 0.9)));
     }
-    aoQuadro(t, tw, W.find(w => tw >= w[1] && tw <= w[2]));
+    aoQuadro(t, tw, W.find(w => tw >= w[1] && tw <= w[2]), beats[bi], beats[bi - 1]);
     let ci = -1; chunks.forEach((c, i) => { if (tw >= W[c[0]][1] - 0.08) ci = i; });
     if (ci >= 0 && tw > W[chunks[ci].at(-1)][2] + 0.9) ci = -1;
     const leg = document.getElementById('leg');

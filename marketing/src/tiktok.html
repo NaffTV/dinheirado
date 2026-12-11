@@ -11,24 +11,46 @@
 #topo .ficcao{display:block;margin-top:12px;font:500 24px/1 "Inter";opacity:.7}
 #tela[data-tema=escura] #topo{color:#eef6f1}#tela[data-tema=escura] #topo .parte{background:var(--verde);color:#062016}
 #tela[data-tema=viva] #topo .parte{background:#062016;color:var(--verde)}
-#bia .v{display:none}#bia .sob path{transform-box:fill-box;transform-origin:center;transition:none}
-#bia .on{display:inline}
-#bia[data-sob=preoc] .sob-e{transform:rotate(-16deg) translateY(-2px)}#bia[data-sob=preoc] .sob-d{transform:rotate(16deg) translateY(-2px)}
-#bia[data-sob=susto] .sob path{transform:translateY(-8px)}
-#bia[data-sob=sapeca] .sob-e{transform:translateY(-7px) rotate(-8deg)}
-#bia .ol-n{transform-box:fill-box;transform-origin:center}
+.rosto .v{display:none}.rosto .sob path{transform-box:fill-box;transform-origin:center;transition:none}
+.rosto .on{display:inline}
+.rosto[data-sob=preoc] .sob-e{transform:rotate(-16deg) translateY(-2px)}.rosto[data-sob=preoc] .sob-d{transform:rotate(16deg) translateY(-2px)}
+.rosto[data-sob=susto] .sob path{transform:translateY(-8px)}
+.rosto[data-sob=sapeca] .sob-e{transform:translateY(-7px) rotate(-8deg)}
+.rosto .ol-n{transform-box:fill-box;transform-origin:center}
+/* temporada 2: Bia de corpo inteiro */
+#corpo{position:absolute;left:0;top:0;width:400px;height:900px;overflow:visible;transform-origin:0 0;z-index:3;pointer-events:none}
+#tela.com-corpo #bia{display:none}
+.beat.centro{justify-content:flex-start;padding-top:370px}
+.beat.lado{padding-left:400px;padding-right:140px}
+.tit2{font-size:84px}.medio{font-size:132px}
+.balao-e,.balao-d{position:absolute;top:640px;max-width:330px;background:#fff;color:var(--tinta);border-radius:40px;padding:26px 32px;font:700 50px/1.15 "Inter";box-shadow:0 24px 50px -28px rgba(0,0,0,.5)}
+.balao-e{left:50px;border-bottom-right-radius:10px}.balao-d{right:120px;top:560px;border-bottom-left-radius:10px}
+.voto{top:700px;font:800 96px/1 "Bricolage";font-stretch:88%;padding:30px 48px;text-align:center}
+.balao-e.voto{left:40px}.balao-d.voto{right:110px}
+.canto{position:absolute;left:70px;top:1080px}
+.conta{display:grid;gap:14px;width:100%}
+.conta div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;background:#fff;border-radius:24px;padding:22px 28px;font:500 38px/1.1 "Inter"}
+.conta b{font:800 48px/1 "Bricolage";font-stretch:88%;white-space:nowrap}
+.conta .res{background:var(--verde);color:#062016}.conta .res b{font-size:64px}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:18px;width:100%}
+.checks li{display:flex;gap:20px;align-items:center;background:#fff;border-radius:24px;padding:22px 26px;font:700 42px/1.15 "Inter"}
+.checks li::before{content:"✓";flex:none;width:58px;height:58px;border-radius:50%;background:var(--verde);color:#062016;display:grid;place-items:center;font:800 36px/1 "Inter"}
+.nota{font:500 32px/1.3 "Inter";color:rgba(19,33,27,.7)}
+.notif b.txt{font:700 44px/1.2 "Inter"}
+.lado .chips .chip{font-size:42px}
+.lado .economia{align-self:flex-start;font-size:52px}
 </style></head><body>
 <div id="tela">
   <div id="topo">
-    <svg id="bia" viewBox="0 0 200 200" aria-label="Bia">
+    <svg id="bia" class="rosto" viewBox="0 0 200 200" aria-label="Bia">
       <defs><clipPath id="cc"><circle cx="100" cy="100" r="100"/></clipPath></defs>
       <g clip-path="url(#cc)">
         <rect width="200" height="200" fill="#ffd84d"/>
-        <g fill="#2a1810"><circle cx="100" cy="88" r="66"/><circle cx="46" cy="112" r="36"/><circle cx="154" cy="112" r="36"/><circle cx="58" cy="62" r="32"/><circle cx="142" cy="62" r="32"/><circle cx="100" cy="36" r="34"/><circle cx="42" cy="152" r="28"/><circle cx="158" cy="152" r="28"/></g>
+        <g class="cabeca-tras" fill="#2a1810"><circle cx="100" cy="88" r="66"/><circle cx="46" cy="112" r="36"/><circle cx="154" cy="112" r="36"/><circle cx="58" cy="62" r="32"/><circle cx="142" cy="62" r="32"/><circle cx="100" cy="36" r="34"/><circle cx="42" cy="152" r="28"/><circle cx="158" cy="152" r="28"/></g>
         <path d="M84 148h32v34H84z" fill="#a8693f"/>
         <ellipse cx="100" cy="214" rx="80" ry="48" fill="#0e2c20"/>
         <path d="M84 170l16 18 16-18" fill="none" stroke="#2ee59d" stroke-width="6" stroke-linejoin="round"/>
-        <circle cx="57" cy="113" r="8" fill="#b87548"/><circle cx="143" cy="113" r="8" fill="#b87548"/>
+        <g class="cabeca"><circle cx="57" cy="113" r="8" fill="#b87548"/><circle cx="143" cy="113" r="8" fill="#b87548"/>
         <circle cx="57" cy="127" r="5" fill="#2ee59d"/><circle cx="143" cy="127" r="5" fill="#2ee59d"/>
         <ellipse cx="100" cy="109" rx="43" ry="49" fill="#c4834f"/>
         <path d="M57 96c0-36 30-48 52-44 22 4 38 20 34 44-14-15-30-21-46-19-16 2-30 9-40 19z" fill="#2a1810"/>
@@ -44,7 +66,7 @@
           <path class="v b-sapeca" d="M88 139q14 6 26-6"/><path class="v b-riso" d="M84 134q16 20 32 0z" fill="#5a1f1a"/>
           <ellipse class="v b-o" cx="100" cy="140" rx="7" ry="9.5" fill="#5a1f1a" stroke="none"/>
         </g>
-        <ellipse id="fala" class="v" cx="100" cy="139" rx="11" ry="4" fill="#5a1f1a"/>
+        <ellipse class="v fala" cx="100" cy="139" rx="11" ry="4" fill="#5a1f1a"/></g>
       </g>
     </svg>
     <div><div class="nome">Bia</div><span class="parte" id="parte"></span><span class="ficcao">história fictícia</span></div>
@@ -170,6 +192,44 @@ const EPISODIOS = {
       <div class="fim-marca pop"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
       <div class="sub in" data-d=".4">Grátis, no celular e no PC.</div>
       <div class="pill2 pop" data-at="perfil">Link no perfil</div>` }
+  ]},
+  4: { parte: 'Temporada 2, parte 1', corpo: true, capa: ['demitida', .5], beats: [
+    { at: 'Lembra de mim', bg: 'papel', classe: 'centro', face: 'sorrindo', pose: 'aceno', html: `
+      <div class="d tit in">Lembra de mim?</div>
+      <div class="balao-e pop" data-at="positivo">3 meses no positivo</div>` },
+    { at: 'e ontem', bg: 'escura', classe: 'centro', face: 'chocada', pose: 'surpresa', html: `
+      <div class="d tit neg2 pop" data-at="demitida">Demitida.</div>` },
+    { at: 'A primeira vontade', bg: 'escura', classe: 'centro', face: 'triste', pose: 'triste', html: `
+      <div class="balao-e in" data-at="chorar">Vontade de chorar</div>
+      <div class="balao-d in" data-at="gastar">...e de gastar</div>` },
+    { at: 'Mas eu fiz diferente', bg: 'viva', classe: 'centro', face: 'confiante', pose: 'cintura', html: `
+      <div class="d tit pop">Fiz diferente.</div>` },
+    { at: 'Primeiro', bg: 'papel', classe: 'lado', face: 'pensativa', pose: 'contando', html: `
+      <div class="rot in">Dica 1</div><div class="d tit2 in">Calcule o seu fôlego</div>
+      <div class="conta">
+        <div class="in" data-at="reserva"><span>Reserva</span><b>R$ 1.500</b></div>
+        <div class="in" data-at="rescisão"><span>+ Rescisão</span><b>R$ 4.300</b></div>
+        <div class="in" data-at="rescisão" data-d=".5"><span>÷ Gastos essenciais</span><b>R$ 1.900/mês</b></div>
+        <div class="res pop" data-at="três"><span>Fôlego</span><b>3 meses</b></div></div>` },
+    { at: 'Segundo', bg: 'papel', classe: 'lado', face: 'confiante', pose: 'celular', html: `
+      <div class="rot in">Dica 2</div><div class="d tit2 in">Corte o que não é essencial</div>
+      <div class="chips"><span class="chip risca in" data-at="streaming">Streaming −R$ 55</span>
+      <span class="chip risca in" data-at="delivery">Delivery −R$ 210</span><span class="chip risca in" data-at="academia">Academia −R$ 115</span></div>
+      <div class="economia pop" data-at="R$">R$ 380 a menos por mês</div>` },
+    { at: 'Terceiro', bg: 'papel', classe: 'lado', face: 'pensativa', pose: 'pensando', html: `
+      <div class="rot in">Dica 3</div><div class="d tit2 in">Confira os seus direitos</div>
+      <ul class="checks"><li class="esq" data-at="FGTS">Saque do FGTS + multa de 40%</li>
+      <li class="esq" data-at="seguro-desemprego">Seguro-desemprego</li>
+      <li class="esq" data-at="seguro-desemprego" data-d=".5">Rescisão paga em até 10 dias</li></ul>
+      <small class="nota in" data-at="seguro-desemprego" data-d=".9">Vale para demissão sem justa causa.</small>` },
+    { at: 'Só que aí', bg: 'escura', classe: 'lado', face: 'preocupada', pose: 'celular', html: `
+      <div class="notif pop" data-at="mensagem">${BANCO}<div><small>Banco, agora</small><b class="txt">Bia, você tem crédito pré-aprovado!</b></div></div>
+      <div class="medio d pop" data-at="R$" data-n="10000" data-pre="R$ ">R$ 10.000</div>
+      <div class="sub in" data-at="hora">liberados na hora</div>` },
+    { at: 'E agora', bg: 'viva', classe: 'centro', face: 'curiosa', pose: 'ombros', html: `
+      <div class="d tit in" data-at="você pegaria">Você pegaria?</div>
+      <div class="balao-e voto pop" data-at="sim">Sim</div><div class="balao-d voto pop" data-at="não">Não</div>
+      <div class="pill2 pop canto" data-at="amanhã">Parte 2 amanhã</div>` }
   ]}
 };
 // expressão: [sobrancelhas, olhos, boca, rubor]
@@ -179,23 +239,94 @@ const ROSTOS = { preocupada: ['preoc', 'n', 'triste', 0], neutra: ['n', 'n', 're
   pensativa: ['sapeca', 'n', 'reta', 0], curiosa: ['susto', 'n', 'sapeca', 0] };
 
 const ep = new URLSearchParams(location.search).get('ep') || '1';
-document.getElementById('parte').textContent = `Parte ${ep} de 3`;
+const E = EPISODIOS[ep];
+document.getElementById('parte').textContent = E.parte || `Parte ${ep} de 3`;
+
+/* Bia de corpo inteiro (temporada 2): esqueleto simples com ombros, cotovelos e cabeça.
+   Ângulos em graus a partir do braço caído; positivo = para fora do corpo. [ombro, antebraço] */
+const POSES = {
+  parada:   { E: [8, 4], D: [8, 4] },
+  aceno:    { E: [8, 4], D: [140, 172], acena: 1 },
+  surpresa: { E: [52, 150], D: [52, 150], cab: [0, -4], sobe: -6 },
+  triste:   { E: [3, -2], D: [3, -2], cab: [10, 14], sobe: 6, inclina: 3 },
+  cintura:  { E: [38, -45], D: [38, -45] },
+  contando: { E: [8, 4], D: [25, 150], gesto: 1 },
+  celular:  { E: [8, 4], D: [-12, -150], cab: [0, 7], fone: 1 },
+  pensando: { E: [-20, -95], D: [-8, -170], cab: [-6, 2] },
+  ombros:   { E: [18, 95], D: [18, 95], cab: [8, 0], sobe: -10 }
+};
+const LUGAR = { centro: [380, 505, .8], lado: [30, 523, .78] };
+const BRACO = (lado, cor) => `<g class="braco-${lado}"><rect x="-21" y="-12" width="42" height="74" rx="20" fill="#0e2c20"/>
+  <rect x="-17" y="52" width="34" height="98" rx="17" fill="${cor}"/><g class="ante">
+  ${lado === 'd' ? '<g class="fone"><rect width="48" height="88" rx="10" fill="#13211b"/><rect x="5" y="8" width="38" height="70" rx="5" fill="#2ee59d"/></g>' : ''}
+  <rect x="-16" y="-8" width="32" height="140" rx="16" fill="${cor}"/><circle cy="138" r="21" fill="${cor}"/></g></g>`;
+function montarCorpo() {
+  const tras = document.querySelector('#bia .cabeca-tras').outerHTML, frente = document.querySelector('#bia .cabeca').outerHTML;
+  const pele = '#c4834f';
+  const svg = `<svg id="corpo" class="rosto" viewBox="0 0 400 900" width="400" height="900" aria-label="Bia">
+    <ellipse cx="200" cy="836" rx="120" ry="18" fill="#000" opacity=".12"/>
+    <path d="M140 462h58l-4 338h-38zM202 462h58l-16 338h-38z" fill="#2f4b7c"/><rect x="138" y="456" width="124" height="18" rx="8" fill="#263f69"/>
+    <ellipse cx="172" cy="814" rx="36" ry="17" fill="#f4f6f5" stroke="#cfd6d2" stroke-width="3"/><ellipse cx="228" cy="814" rx="36" ry="17" fill="#f4f6f5" stroke="#cfd6d2" stroke-width="3"/>
+    <g class="cima"><g class="cab"><g transform="translate(100,30)">${tras}</g></g>
+      <rect x="185" y="170" width="30" height="62" rx="10" fill="#a8693f"/>
+      <path d="M142 228Q200 206 258 228L270 300 262 470Q200 484 138 470L130 300Z" fill="#0e2c20"/>
+      <path d="M184 220l16 22 16-22" fill="none" stroke="#2ee59d" stroke-width="6" stroke-linejoin="round"/>
+      <g class="cab"><g transform="translate(100,30)">${frente}</g></g>
+      <g class="ombro-e">${BRACO('e', pele)}</g><g class="ombro-d">${BRACO('d', pele)}</g></g></svg>`;
+  document.getElementById('tela').insertAdjacentHTML('beforeend', svg);
+  document.getElementById('tela').classList.add('com-corpo');
+}
+const suave = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const mix = (a, b, k) => a + (b - a) * k;
+function poseEm(nome, t, falando) {
+  const P = POSES[nome] || POSES.parada, r = { e: [...P.E], d: [...P.D], cab: P.cab || [0, 0], sobe: P.sobe || 0, inclina: P.inclina || 0, fone: P.fone || 0 };
+  if (P.acena) r.d[1] += 20 * Math.sin(t * 9);
+  if (P.gesto && falando) { r.d[1] += 8 * Math.sin(t * 6); r.d[0] += 4 * Math.sin(t * 3); }
+  r.cab = [r.cab[0] + 2 * Math.sin(t * 1.3), r.cab[1]];
+  return r;
+}
+function posar(t, tw, w, atual, anterior) {
+  const k = anterior ? suave(Math.max(0, Math.min(1, (tw - atual.ini) / 0.5))) : 1;
+  const a = poseEm(atual.pose, t, !!w), b = anterior ? poseEm(anterior.pose, t, !!w) : a;
+  const m = (x, y) => mix(y, x, k);
+  const e = [m(a.e[0], b.e[0]), m(a.e[1], b.e[1])], d = [m(a.d[0], b.d[0]), m(a.d[1], b.d[1])];
+  const corpo = document.getElementById('corpo');
+  const L1 = LUGAR[atual.classe] || LUGAR.centro, L0 = anterior ? (LUGAR[anterior.classe] || LUGAR.centro) : L1;
+  const respira = Math.sin(t * 2.4) * 3;
+  corpo.style.transform = `translate(${m(L1[0], L0[0])}px,${m(L1[1], L0[1])}px) scale(${m(L1[2], L0[2])})`;
+  const sobe = m(a.sobe, b.sobe);
+  corpo.querySelector('.cima').setAttribute('transform', `translate(0 ${respira.toFixed(2)}) rotate(${m(a.inclina, b.inclina).toFixed(2)} 200 470)`);
+  corpo.querySelectorAll('.cab').forEach(c => c.setAttribute('transform', `translate(0 ${(m(a.cab[1], b.cab[1]) + sobe * .5).toFixed(2)}) rotate(${m(a.cab[0], b.cab[0]).toFixed(2)} 200 215)`));
+  corpo.querySelector('.ombro-e').setAttribute('transform', `translate(146 ${(240 + sobe).toFixed(2)})`);
+  corpo.querySelector('.ombro-d').setAttribute('transform', `translate(254 ${(240 + sobe).toFixed(2)})`);
+  corpo.querySelector('.braco-e').setAttribute('transform', `rotate(${e[0].toFixed(2)})`);
+  corpo.querySelector('.braco-e .ante').setAttribute('transform', `translate(0 140) rotate(${(e[1] - e[0]).toFixed(2)})`);
+  corpo.querySelector('.braco-d').setAttribute('transform', `rotate(${(-d[0]).toFixed(2)})`);
+  corpo.querySelector('.braco-d .ante').setAttribute('transform', `translate(0 140) rotate(${(-(d[1] - d[0])).toFixed(2)})`);
+  const fone = corpo.querySelector('.fone');
+  fone.setAttribute('transform', `translate(0 128) rotate(${d[1].toFixed(2)}) translate(-24 -44)`);
+  fone.style.opacity = m(a.fone, b.fone);
+}
+
+const RAIZ = () => document.getElementById(E.corpo ? 'corpo' : 'bia');
 function rosto(nome) {
-  const [sob, olho, boca, rubor] = ROSTOS[nome], bia = document.getElementById('bia');
+  const [sob, olho, boca, rubor] = ROSTOS[nome], bia = RAIZ();
   bia.dataset.sob = sob; bia.dataset.boca = boca;
   ['n', 'f', 'a', 'b'].forEach(o => bia.querySelector('.ol-' + o).classList.toggle('on', o === olho));
   bia.querySelector('.blush').classList.toggle('on', !!rubor);
 }
+if (E.corpo) montarCorpo();
 iniciarMotor({
-  roteiro: EPISODIOS[ep], json: `audio/ep${ep}.json`,
+  roteiro: E, json: `audio/ep${ep}.json`,
   aoTrocarCena: b => rosto(b.face),
   // boca: abre e fecha enquanto a palavra é falada; piscadas a cada 3,7 s
-  aoQuadro: (t, tw, w) => {
-    const bia = document.getElementById('bia'), fala = document.getElementById('fala');
+  aoQuadro: (t, tw, w, atual, anterior) => {
+    const bia = RAIZ(), fala = bia.querySelector('.fala');
     bia.querySelectorAll('.bocas > *').forEach(m => m.classList.toggle('on', !w && m.classList.contains('b-' + bia.dataset.boca)));
     fala.classList.toggle('on', !!w);
     if (w) { const a = 0.3 + 0.7 * Math.abs(Math.sin((tw - w[1]) * 17)); fala.setAttribute('ry', (2.5 + 8 * a).toFixed(2)); fala.setAttribute('rx', (11 - 2 * a).toFixed(2)); }
     bia.querySelector('.ol-n').style.transform = (t % 3.7) < 0.12 ? 'scaleY(.1)' : '';
+    if (E.corpo) posar(t, tw, w, atual, anterior);
   }
 });
 </script>

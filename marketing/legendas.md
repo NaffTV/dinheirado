@@ -8,7 +8,7 @@ Peças prontas nesta pasta:
 | `stories/` | 2 stories | 1080×1920 PNG |
 | `videos/` | 3 Reels com narração + capa (`-capa.jpg`) de cada um | 1080×1920 MP4, 30 fps |
 | `videos/04-como-funciona.mp4` | Vídeo explicativo: como funciona, funcionalidades e contato. Não fala em "grátis" nem no site | 1080×1920 MP4, 30 fps, narração e legendas |
-| `tiktok/` | Série "A Bia e o Dinheirado" (3 episódios) + capas | 1080×1920 MP4, 30 fps, legendas embutidas |
+| `tiktok/` | Série "A Bia e o Dinheirado": temporada 1 (eps. 01–03) e temporada 2 (ep. 04, com a Bia de corpo inteiro) + capas | 1080×1920 MP4, 30 fps, legendas embutidas |
 
 As narrações foram geradas com IA (ElevenLabs): voz "Paulo" nos Reels e "Celina" na personagem Bia. Os vídeos não têm música: escolha uma faixa em alta no próprio Instagram ou TikTok, com volume baixo (10 a 20%) para não cobrir a voz. As faixas do app são liberadas para uso; arquivos externos podem ser bloqueados por direitos autorais.
 
@@ -134,6 +134,24 @@ Uma história em 3 partes, contada em primeira pessoa pela Bia, com legendas sin
 2. Salve o MP3 em `marketing/src/audio/ep3.mp3`.
 3. Calcule o tempo de cada palavra com `python3 marketing/src/alinhar.py marketing/src/audio/ep3.mp3 marketing/src/audio/ep3.txt marketing/src/audio/ep3.json`. Ele usa as pausas do áudio e o texto exato, sem serviço externo.
 4. Rode `node marketing/src/gerar-tiktok.js 3`.
+
+## Temporada 2: "A Bia perdeu o emprego"
+
+Uma crise que se estende pelos próximos episódios. Agora a Bia aparece de corpo inteiro, com gestos que mudam a cada cena (acena, leva a mão ao rosto, conta nos dedos, olha o celular, dá de ombros). Cada episódio traz dicas práticas e termina com uma decisão para o público votar.
+
+| Episódio | Gancho (primeiros 3 s) | Dicas | Pergunta final | Duração |
+|---|---|---|---|---|
+| `04-demitida` | "Lembra de mim? ... ontem eu fui demitida." | 1) calcular o fôlego (reserva + rescisão ÷ gastos essenciais), 2) cortar o não essencial, 3) conferir FGTS, multa de 40%, seguro-desemprego e prazo da rescisão | O banco ofereceu R$ 10.000 pré-aprovados: você pegaria? Sim ou não. | ~49 s |
+
+**Legenda do post (ep. 4):** `Fui demitida. E aí o banco me ofereceu R$ 10 mil "na hora" 😬 Você pegaria? Sim ou não 👇 #financaspessoais #demissao #fgts #segurodesemprego #storytime`
+
+**Próximos episódios (roteiro sugerido para manter a história)**
+- Ep. 5, "O empréstimo": a Bia recusa e mostra o custo real (juros, CET, parcelas que somem com o fôlego). Gancho: o seguro-desemprego atrasa.
+- Ep. 6, "O plano de 90 dias": renda extra, ordem de prioridade das contas (moradia, contas básicas, comida antes do cartão) e renegociação. Gancho: uma entrevista de emprego.
+- Ep. 7, "A proposta": salário menor que o anterior. Aceitar ou esperar? Final aberto para votação.
+- Abra cada episódio respondendo com vídeo a um comentário do episódio anterior.
+
+As dicas são gerais e educativas. Valores de FGTS e seguro-desemprego dependem do caso; o vídeo traz "vale para demissão sem justa causa".
 
 ## Ativar a lista de espera
 
