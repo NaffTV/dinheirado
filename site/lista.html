@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self' https://docs.google.com https://formspree.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Dinheirado Pro — lista de espera</title>
+<meta name="description" content="Entre na lista de espera do Dinheirado Pro: os mesmos dados no celular e no PC, lembretes automáticos no WhatsApp, backup automático e conexão com o banco.">
+<meta name="theme-color" content="#0e2c20">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dinheirado Pro — entre na lista de espera">
+<meta property="og:description" content="Seus dados no celular e no PC, lembretes automáticos no WhatsApp e conexão com o banco. Quem está na lista recebe o convite primeiro.">
+<meta property="og:image" content="https://nafftv.github.io/dinheirado/site/img/og-pro.png">
+<meta property="og:url" content="https://nafftv.github.io/dinheirado/site/lista.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="wrap top">
+  <a class="logo" href="./"><img src="../icons/icon.svg" alt="" width="34" height="34">Dinheirado</a>
+  <nav aria-label="Principal"><a href="./">Conheça o app</a><a class="btn sm escuro" href="../">Abrir o app</a></nav>
+</header>
+
+<main id="conteudo" class="wrap venda">
+  <div>
+    <h1>O Dinheirado no celular e no PC, sem mandar backup.</h1>
+    <p class="lead">O Pro vai sincronizar seus dados entre aparelhos com criptografia de ponta a ponta e fazer sozinho o que hoje depende de você. Entre na lista e receba o convite antes de todo mundo.</p>
+    <ul class="vem">
+      <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg></span><div><b>Mesmos dados em todos os aparelhos</b><span>Lance no celular, confira no computador. Criptografado com o seu PIN antes de sair do aparelho: nem nós conseguimos ler.</span></div></li>
+      <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.3A8.5 8.5 0 1 1 21 12z"/></svg></span><div><b>Lembretes automáticos no WhatsApp</b><span>As contas que vencem chegam no seu WhatsApp, sem precisar abrir o app.</span></div></li>
+      <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H8a5 5 0 1 1 1-9.9A6 6 0 0 1 20.6 11 4 4 0 0 1 17.5 19z"/></svg></span><div><b>Backup automático, com comprovantes</b><span>Trocou de celular? Seus lançamentos, fotos e PDFs estão lá.</span></div></li>
+      <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg></span><div><b>Conexão com o banco</b><span>Lançamentos importados pelo Open Finance, sem baixar extrato.</span></div></li>
+      <li><span class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9a4.6 4.6 0 0 1 9-3 4.6 4.6 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></span><div><b>Modo casal e família</b><span>Contas e metas da casa compartilhadas, cada um com o seu acesso.</span></div></li>
+    </ul>
+    <div class="preco">
+      <span>Preço previsto</span><br>
+      <strong id="precoMes">R$ 9,90/mês</strong> <span id="precoAno">ou R$ 89,00 por ano</span>
+      <p id="precoFundador">Quem estiver na lista recebe o convite primeiro e uma condição de lançamento.</p>
+    </div>
+    <p class="nota">O Pro está em desenvolvimento. O app gratuito continua completo e gratuito.</p>
+  </div>
+
+  <aside class="ficha" aria-labelledby="tituloFicha">
+    <form id="lista" novalidate>
+      <h2 id="tituloFicha">Entrar na lista</h2>
+      <p>Leva 20 segundos. Avisamos quando o Pro abrir.</p>
+      <div class="fechada" id="fechada" hidden>A lista ainda não está recebendo inscrições. Volte em breve.</div>
+      <input type="text" name="site" class="sr" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="campo"><label for="nome">Seu nome (opcional)</label><input type="text" id="nome" name="nome" autocomplete="given-name" maxlength="60"></div>
+      <div class="campo"><label for="email">E-mail</label><input type="email" id="email" name="email" autocomplete="email" maxlength="120" required inputmode="email"></div>
+      <div class="campo"><label for="whatsapp">WhatsApp (opcional)</label><input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" maxlength="20" placeholder="(11) 98888-7777"></div>
+      <fieldset class="campo">
+        <legend>Quanto você pagaria por mês pelo Pro?</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="preco" value="Nada"><span>Nada</span></label>
+          <label><input type="radio" name="preco" value="Até R$ 5"><span>Até R$ 5</span></label>
+          <label><input type="radio" name="preco" value="R$ 5 a R$ 10"><span>R$ 5 a 10</span></label>
+          <label><input type="radio" name="preco" value="R$ 10 a R$ 20"><span>R$ 10 a 20</span></label>
+          <label><input type="radio" name="preco" value="Mais de R$ 20"><span>Mais de R$ 20</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="campo">
+        <legend>O que você mais quer no Pro?</legend>
+        <div class="opcoes">
+          <label><input type="radio" name="recurso" value="Celular e PC sincronizados"><span>Celular e PC</span></label>
+          <label><input type="radio" name="recurso" value="WhatsApp automático"><span>WhatsApp automático</span></label>
+          <label><input type="radio" name="recurso" value="Backup automático"><span>Backup automático</span></label>
+          <label><input type="radio" name="recurso" value="Conexão com o banco"><span>Conexão com o banco</span></label>
+          <label><input type="radio" name="recurso" value="Modo casal e família"><span>Casal e família</span></label>
+        </div>
+      </fieldset>
+      <label class="aceite"><input type="checkbox" id="aceite" required><span>Aceito receber avisos sobre o Dinheirado Pro e li a <a href="privacidade.html">política de privacidade</a>. Posso sair da lista quando quiser.</span></label>
+      <button class="btn cheio" type="submit" id="enviar">Entrar na lista</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="ok-lista" id="ok" hidden tabindex="-1">
+      <h2>Você está na lista.</h2>
+      <p>Quando o Pro abrir, você recebe o convite no e-mail <b id="okEmail"></b>. Enquanto isso, o app gratuito já está pronto para usar.</p>
+      <div class="ctas"><a class="btn cheio" href="../">Abrir o app</a><a class="btn" id="compartilhar" href="#" target="_blank" rel="noopener noreferrer">Mandar para um amigo</a></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Dinheirado, app de organização financeira</span>
+    <span class="links"><a href="./">Conheça o app</a><a href="privacidade.html">Privacidade</a><a href="../">Abrir o app</a></span>
+  </div>
+</footer>
+<script src="js/config.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

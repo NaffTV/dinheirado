@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Posts — Dinheirado</title>
+<link rel="stylesheet" href="base.css">
+<style>
+body{display:grid;gap:40px;padding:40px;justify-content:center}
+.h{font-size:118px}
+.sub{font-size:40px;line-height:1.35;color:var(--tinta2);margin-top:34px;max-width:21em}
+.dark .sub{color:#b7cdc2}.verde .sub{color:#0b3a26}
+.tag{display:flex;justify-content:space-between;font:500 34px/1 "JBMono";padding:24px 30px;border-radius:22px;background:#123b2b;margin-top:16px}
+.tag span:last-child{color:#ff8a9b}
+.tot{display:flex;justify-content:space-between;font:800 46px/1 "Bricolage";letter-spacing:-.02em;margin-top:30px;padding-top:28px;border-top:3px dashed #3b6b56}
+.tot span:last-child{color:var(--verde)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:70px}
+.cmp>div{border:4px solid var(--linha);border-radius:36px;padding:40px 36px;background:#fff;position:relative}
+.cmp .best{border-color:var(--verde-txt)}
+.cmp .best::after{content:"melhor opção";position:absolute;top:-26px;left:32px;background:var(--verde);color:#062016;font:800 26px/1 "Inter";padding:12px 20px;border-radius:99px}
+.cmp small{display:block;font-size:30px;color:var(--tinta2)}
+.cmp b{display:block;font:800 62px/1.1 "Bricolage";letter-spacing:-.03em;margin:14px 0 8px}
+.big0{font-size:300px;color:var(--verde);line-height:.8;margin-top:40px}
+.lst{margin-top:56px;display:grid;gap:22px;font:700 44px/1.15 "Bricolage";letter-spacing:-.02em;list-style:none;padding:0}
+.lst li{display:flex;gap:22px;align-items:center}
+.lst li::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--verde);flex:none}
+.verde .lst li::before{background:#062016}
+.sticker{margin-top:auto;height:170px;display:grid;align-content:start;justify-items:center;font:600 34px/1 "Inter";opacity:.75}
+</style></head><body>
+
+<!-- 1. Gancho -->
+<section class="art feed" id="01-quanto-vai-sobrar">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
+  <h1 class="d h" style="margin-top:64px;max-width:7.2em">Quanto vai sobrar no mês que vem?</h1>
+  <div style="position:absolute;right:56px;bottom:-40px;width:580px;transform:rotate(-3deg)">
+    <div class="fenda"></div>
+    <div class="cupom" style="margin:-16px 24px 0">
+      <div class="cab"><b>DINHEIRADO</b>Previsão de janeiro</div>
+      <div class="l"><span>Saldo no início</span><span>8.275,30</span></div>
+      <div class="l"><span>Salário</span><span>+6.500,00</span></div>
+      <div class="l menos"><span>Aluguel</span><span>−1.400,00</span></div>
+      <div class="l menos"><span>Notebook 3/10</span><span>−450,00</span></div>
+      <div class="l menos"><span>Moto 22/48</span><span>−650,00</span></div>
+      <div class="corte"></div>
+      <div class="l fim"><span>Saldo no fim</span><span>12.275,30</span></div>
+      <div style="height:90px"></div>
+    </div>
+  </div>
+  <div class="pe" style="position:absolute;left:88px;bottom:96px;flex-direction:column;align-items:flex-start;gap:22px"><span style="max-width:13em;font-size:34px;line-height:1.35">Salário, contas fixas e parcelas do cartão numa previsão de cada mês.</span><span class="pill">Grátis. Link na bio</span></div>
+</section>
+
+<!-- 2. Carrossel: parcelas -->
+<section class="art feed dark" id="02a-parcelas">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
+  <h1 class="d h" style="margin-top:70px">12x sem juros.<br>E depois?</h1>
+  <p class="sub">Quanto da fatura de março já está comprometido?</p>
+  <div style="margin-top:56px">
+    <div class="tag"><span>Notebook 3/10</span><span>−450,00</span></div>
+    <div class="tag"><span>Passagem 2/6</span><span>−300,00</span></div>
+    <div class="tag"><span>Tênis 3/3</span><span>−150,00</span></div>
+    <div class="tag"><span>Celular 1/10</span><span>−420,00</span></div>
+    <div class="tot"><span>Fatura de março</span><span>R$ 1.320,00</span></div>
+  </div>
+  <div class="pe"><span>Arraste para o lado</span><span>1/3</span></div>
+</section>
+<section class="art feed" id="02b-parcelas">
+  <h1 class="d" style="font-size:96px;max-width:8em">Cada parcela cai na fatura certa.</h1>
+  <p class="sub" style="font-size:36px">Pelo dia de fechamento do seu cartão, com quanto falta e quando termina.</p>
+  <div class="cel" style="position:absolute;left:250px;top:560px;width:580px;height:1000px"><div class="tela"><img src="../../site/img/m-cartao.webp" alt=""></div></div>
+  <div class="pe" style="position:absolute;right:88px;bottom:60px"><span>2/3</span></div>
+</section>
+<section class="art feed verde" id="02c-parcelas">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
+  <h1 class="d h" style="margin-top:auto">Veja o mês que vem antes de ele chegar.</h1>
+  <p class="sub">Grátis, no celular e no computador. Sem cadastro.</p>
+  <div class="pe" style="margin-top:70px"><span class="pill">Link na bio</span><span>3/3</span></div>
+</section>
+
+<!-- 3. À vista x parcelado -->
+<section class="art feed" id="03-a-vista-ou-parcelado">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
+  <h1 class="d h" style="margin-top:64px">À vista ou parcelado?</h1>
+  <p class="sub">Celular de R$ 4.200 com 5% de desconto no Pix.</p>
+  <div class="cmp">
+    <div class="best"><small>À vista (−5%)</small><b>R$ 3.990</b><small>uma vez</small></div>
+    <div><small>10x sem juros</small><b>10x R$ 420</b><small>total R$ 4.200</small></div>
+  </div>
+  <p class="sub" style="color:var(--tinta);font-weight:600">Pagar à vista economiza R$ 210. O Dinheirado faz essa conta e ainda diz o melhor mês para comprar.</p>
+  <div class="pe"><span class="pill">Grátis. Link na bio</span></div>
+</section>
+
+<!-- 4. Privacidade -->
+<section class="art feed dark" id="04-zero-bytes">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
+  <p class="d big0">0 bytes</p>
+  <h1 class="d" style="font-size:78px;margin-top:40px;max-width:11em">dos seus dados vão para a internet.</h1>
+  <ul class="lst"><li>Sem cadastro, sem CPF</li><li>Criptografia com o seu PIN</li><li>Funciona sem internet</li></ul>
+  <div class="pe"><span class="pill">Experimente. Link na bio</span></div>
+</section>
+
+<!-- 5. Informais -->
+<section class="art feed" id="05-quem-te-deve">
+  <h1 class="d h" style="max-width:6em">Quem te deve?</h1>
+  <p class="sub" style="max-width:15em">Empréstimo, fiado, conta dividida. E a cobrança pronta no WhatsApp com um toque.</p>
+  <div class="cel" style="position:absolute;right:70px;top:520px;width:560px;height:1000px;transform:rotate(4deg)"><div class="tela"><img src="../../site/img/m-informais.webp" alt=""></div></div>
+  <div class="pe" style="position:absolute;left:88px;bottom:96px"><span class="pill">Link na bio</span></div>
+</section>
+
+<!-- 6. Pro -->
+<section class="art feed dark" id="06-lista-pro">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado Pro</div>
+  <h1 class="d h" style="margin-top:70px">Celular e PC com os mesmos dados.</h1>
+  <ul class="lst"><li>Sincronização criptografada</li><li>Lembretes automáticos no WhatsApp</li><li>Backup automático</li><li>Conexão com o banco</li></ul>
+  <div class="pe"><span class="pill">Entre na lista de espera</span><span>link na bio</span></div>
+</section>
+
+<!-- Stories -->
+<section class="art story" id="s1-quanto-vai-sobrar">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado</div>
+  <h1 class="d" style="font-size:128px;margin-top:70px">Quanto vai sobrar no mês que vem?</h1>
+  <div style="width:640px;margin:70px auto 0;transform:rotate(-2deg)">
+    <div class="fenda"></div>
+    <div class="cupom" style="margin:-16px 26px 0">
+      <div class="cab"><b>DINHEIRADO</b>Previsão de janeiro</div>
+      <div class="l"><span>Saldo no início</span><span>8.275,30</span></div>
+      <div class="l"><span>Salário</span><span>+6.500,00</span></div>
+      <div class="l menos"><span>Aluguel</span><span>−1.400,00</span></div>
+      <div class="l menos"><span>Notebook 3/10</span><span>−450,00</span></div>
+      <div class="corte"></div>
+      <div class="l fim"><span>Saldo no fim</span><span>12.925,30</span></div>
+    </div>
+  </div>
+  <div class="sticker">Toque no link</div>
+</section>
+<section class="art story dark" id="s2-lista-pro">
+  <div class="marca"><img src="../../icons/icon.svg" alt="">Dinheirado Pro</div>
+  <h1 class="d" style="font-size:132px;margin-top:90px">Seus dados no celular e no PC.</h1>
+  <ul class="lst" style="margin-top:80px"><li>Sincronização criptografada</li><li>WhatsApp automático</li><li>Backup automático</li><li>Conexão com o banco</li></ul>
+  <p class="sub" style="margin-top:70px">Quem entrar na lista recebe o convite primeiro.</p>
+  <div class="sticker">Toque no link</div>
+</section>
+</body></html>

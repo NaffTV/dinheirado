@@ -2587,7 +2587,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });

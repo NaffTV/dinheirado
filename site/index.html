@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Dinheirado — saiba quanto vai sobrar no mês que vem</title>
+<meta name="description" content="App gratuito de finanças pessoais para celular e PC: parcelas de cada cartão, contas fixas, compras planejadas e o saldo previsto de cada mês. Sem cadastro, dados só no seu aparelho.">
+<meta name="theme-color" content="#0e2c20">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dinheirado — quanto vai sobrar no mês que vem?">
+<meta property="og:description" content="Parcelas de cada cartão, contas fixas e compras planejadas numa projeção do seu saldo. Grátis, sem cadastro.">
+<meta property="og:image" content="https://nafftv.github.io/dinheirado/site/img/og.png">
+<meta property="og:url" content="https://nafftv.github.io/dinheirado/site/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<header class="wrap top">
+  <a class="logo" href="./"><img src="../icons/icon.svg" alt="" width="34" height="34">Dinheirado</a>
+  <nav aria-label="Principal">
+    <a href="#perguntas">Como funciona</a>
+    <a href="#privacidade">Privacidade</a>
+    <a href="#planos">Grátis e Pro</a>
+    <a class="btn sm escuro" href="../">Abrir o app</a>
+  </nav>
+</header>
+
+<main id="conteudo">
+  <section class="wrap hero">
+    <div>
+      <h1>Quanto vai sobrar no mês que vem?</h1>
+      <p class="lead">O Dinheirado junta salário, contas fixas, parcelas de cada cartão e as compras que você ainda vai fazer, e mostra o saldo de cada mês antes de ele chegar.</p>
+      <div class="ctas">
+        <a class="btn cheio" href="../">Usar grátis agora</a>
+        <a class="btn" href="lista.html">Entrar na lista do Pro</a>
+      </div>
+      <p class="nota">Funciona no celular e no computador. Sem cadastro e sem cartão de crédito.</p>
+    </div>
+    <div class="cupom-area" aria-label="Exemplo de previsão de janeiro de 2027 calculada pelo app">
+      <div class="fenda" aria-hidden="true"></div>
+      <div class="cupom imprime" id="cupom">
+        <div class="cab"><b>DINHEIRADO</b>Previsão de janeiro de 2027</div>
+        <div class="l"><span>Saldo no início</span><span>8.275,30</span></div>
+        <div class="l"><span>Salário</span><span>+6.500,00</span></div>
+        <div class="l menos"><span>Aluguel</span><span>−1.400,00</span></div>
+        <div class="l menos"><span>Notebook 3/10</span><span>−450,00</span></div>
+        <div class="l menos"><span>Passagem 2/6</span><span>−300,00</span></div>
+        <div class="l menos"><span>Moto 22/48</span><span>−650,00</span></div>
+        <div class="l menos"><span>Fone (agendado)</span><span>−133,00</span></div>
+        <div class="l menos"><span>Internet e luz</span><span>−289,90</span></div>
+        <div class="corte"></div>
+        <div class="l fim"><span>Saldo no fim</span><span>11.552,40</span></div>
+        <div class="l"><span>Juros pagos</span><span>0,00</span></div>
+        <div class="rodape">valores de exemplo</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" id="perguntas">
+    <div class="wrap">
+      <h2>Perguntas que ele responde por você</h2>
+      <p class="intro">Você registra uma vez. A cada mês o app recalcula o que vem pela frente.</p>
+
+      <article class="pergunta">
+        <div>
+          <h3>Quanto vou pagar de cartão em março?</h3>
+          <p>Cada compra parcelada cai na fatura certa, pelo dia de fechamento do seu cartão. Você vê a parcela atual, quanto falta e quando termina.</p>
+          <ul><li>Vários cartões, com limite usado e disponível</li><li>Antecipe parcelas e registre o desconto</li><li>Fatura vencida mostra os juros estimados</li></ul>
+        </div>
+        <div class="celular"><img src="img/m-cartao.webp" alt="Tela do cartão com a fatura do mês, parcelas e limite disponível" width="390" height="664" loading="lazy"></div>
+      </article>
+
+      <article class="pergunta">
+        <div>
+          <h3>Compro o celular agora ou espero?</h3>
+          <p>Planeje a compra e o app compara à vista com desconto contra parcelado com juros, diz o melhor mês para comprar e quanto guardar por mês.</p>
+          <ul><li>Histórico de preço para saber se baixou</li><li>Agende a compra: ela entra na previsão e nos lembretes</li><li>No dia, você confirma, reagenda ou desiste</li></ul>
+        </div>
+        <div class="celular"><img src="img/m-compras.webp" alt="Tela de compras planejadas com comparação entre pagar à vista e parcelado" width="390" height="664" loading="lazy"></div>
+      </article>
+
+      <article class="pergunta">
+        <div>
+          <h3>Vou fechar o ano no azul?</h3>
+          <p>A projeção mostra o saldo no início e no fim de cada um dos próximos 12 meses. Se ficar negativo, você vê o mês e quanto pagaria de cheque especial.</p>
+          <ul><li>Contas fixas, financiamentos e parcelas de boleto</li><li>Contas agendadas e compras planejadas</li><li>Importe o extrato do banco em OFX ou CSV</li></ul>
+        </div>
+        <div class="celular"><img src="img/m-projecao.webp" alt="Tela de projeção com o saldo previsto mês a mês" width="390" height="664" loading="lazy"></div>
+      </article>
+
+      <article class="pergunta">
+        <div>
+          <h3>Quem está me devendo?</h3>
+          <p>Empréstimos para amigos, fiado e conta dividida ficam anotados com pagamentos parciais. Um toque abre o WhatsApp com a cobrança pronta.</p>
+          <ul><li>Me devem e eu devo, separados</li><li>Avisa o que está atrasado</li><li>Lembretes das suas contas pelo WhatsApp e pelo calendário</li></ul>
+        </div>
+        <div class="celular"><img src="img/m-informais.webp" alt="Tela de contas informais com quem deve e quanto" width="390" height="664" loading="lazy"></div>
+      </article>
+
+      <article class="pergunta">
+        <div>
+          <h3>Estou guardando o bastante?</h3>
+          <p>Defina uma meta mensal em valor ou em porcentagem da renda. O app soma o que foi para cofrinhos, poupança e investimentos e conta quantos meses seguidos você cumpriu.</p>
+          <ul><li>Cofrinhos com meta e prazo</li><li>Quanto guardar por mês para chegar lá</li><li>Histórico dos últimos 6 meses</li></ul>
+        </div>
+        <div class="celular"><img src="img/m-guardado.webp" alt="Tela de dinheiro guardado com meta mensal de economia e cofrinhos" width="390" height="664" loading="lazy"></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="secao pouco-topo">
+    <div class="wrap">
+      <h2>E o resto do dia a dia</h2>
+      <div class="tudo">
+        <div><h3>Contas a pagar</h3><p>Agende boletos com vencimento e confirme o pagamento com a data em que pagou.</p></div>
+        <div><h3>Comprovantes</h3><p>Anexe a foto do recibo ou o PDF da nota fiscal em cada lançamento.</p></div>
+        <div><h3>Saldo que bate com o banco</h3><p>Digite o saldo real e o app registra o ajuste sem bagunçar os relatórios.</p></div>
+        <div><h3>Orçamento por categoria</h3><p>Limite de gasto por mês, com aviso ao chegar perto e ao estourar.</p></div>
+        <div><h3>Maiores gastos</h3><p>Ranking do mês, dos últimos 3 meses ou do ano, e gráficos por categoria.</p></div>
+        <div><h3>Histórico</h3><p>Tudo o que foi pago e recebido, com a opção de desfazer.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao escuro" id="privacidade">
+    <div class="wrap priv">
+      <div>
+        <p class="cadeado" aria-hidden="true">0 bytes</p>
+        <h2>Seus números não saem do seu aparelho.</h2>
+        <p class="intro">Isso é o que o Dinheirado envia para algum servidor. O app roda direto no navegador e guarda tudo no próprio celular ou computador.</p>
+      </div>
+      <dl>
+        <div><dt>Sem cadastro</dt><dd>Não pede e-mail, CPF nem senha do banco para começar.</dd></div>
+        <div><dt>Criptografia com o seu PIN</dt><dd>Com o PIN ativo, dados e comprovantes ficam criptografados com AES-256.</dd></div>
+        <div><dt>Backup quando você quiser</dt><dd>Baixe um arquivo e restaure em outro aparelho.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="secao" id="planos">
+    <div class="wrap">
+      <h2>Grátis hoje. Pro em breve.</h2>
+      <p class="intro">Tudo o que existe hoje continua grátis. O Pro vai trazer o que depende de internet, como usar os mesmos dados no celular e no PC.</p>
+      <div class="tabela">
+        <table class="planos">
+          <thead><tr><th scope="col"><span class="sr">Recurso</span></th><th scope="col">Grátis</th><th scope="col">Pro</th></tr></thead>
+          <tbody>
+            <tr><td>Cartões, parcelas, contas fixas e projeção</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Compras planejadas e agendadas</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Importar extrato OFX e CSV</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Criptografia com PIN e funcionamento offline</td><td class="sim">✓</td><td class="sim">✓</td></tr>
+            <tr><td>Mesmos dados no celular e no PC, criptografados de ponta a ponta</td><td>—</td><td class="breve">em breve</td></tr>
+            <tr><td>Lembretes automáticos pelo WhatsApp</td><td>—</td><td class="breve">em breve</td></tr>
+            <tr><td>Backup automático, com comprovantes</td><td>—</td><td class="breve">em breve</td></tr>
+            <tr><td>Conexão com o banco (Open Finance)</td><td>—</td><td class="breve">em breve</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="3"><a class="btn escuro" href="lista.html">Quero o Pro primeiro</a></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao sem-topo">
+    <div class="wrap">
+      <h2>Dúvidas</h2>
+      <div class="faq">
+        <details><summary>É grátis mesmo?</summary><p>Sim. Todas as funções atuais são gratuitas e continuam assim. O plano Pro será opcional, para quem quiser sincronização e recursos que dependem de servidor.</p></details>
+        <details><summary>Como instalo no celular?</summary><p>Abra o app no navegador. No Android, toque em “Instalar app” ou em ⋮ → “Adicionar à tela inicial”. No iPhone, use Compartilhar → “Adicionar à Tela de Início”. Ele abre como um aplicativo e funciona sem internet.</p></details>
+        <details><summary>Meus dados ficam onde?</summary><p>No armazenamento do navegador do seu aparelho. Ninguém além de você tem acesso. Por isso, faça backups: se você limpar os dados do navegador sem backup, eles se perdem.</p></details>
+        <details><summary>Ele se conecta com a minha conta do banco?</summary><p>Hoje você importa o extrato que o banco gera em OFX ou CSV, e o app separa o que já foi registrado. A conexão direta pelo Open Finance está prevista para o Pro.</p></details>
+        <details><summary>E se eu esquecer o PIN?</summary><p>Os dados ficam criptografados com o PIN, e nem nós conseguimos abrir. Você pode restaurar um backup ou apagar os dados e começar de novo.</p></details>
+        <details><summary>Quando o Pro fica pronto?</summary><p>Ele está em desenvolvimento. Quem entra na lista de espera recebe o convite antes de todo mundo e uma condição de lançamento.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap final">
+    <h2>Descubra hoje como vai ser o seu janeiro.</h2>
+    <div class="ctas">
+      <a class="btn cheio" href="../">Usar grátis agora</a>
+      <a class="btn" href="lista.html">Entrar na lista do Pro</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Dinheirado, app de organização financeira</span>
+    <span class="links"><a href="lista.html">Lista de espera</a><a href="privacidade.html">Privacidade</a><a href="../">Abrir o app</a></span>
+  </div>
+</footer>
+<script src="js/config.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

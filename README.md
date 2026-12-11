@@ -51,6 +51,11 @@ python3 -m http.server 8080
 # acesse http://localhost:8080
 ```
 
+## Site e divulgação
+- **Site de apresentação:** [`site/`](site/) (https://nafftv.github.io/dinheirado/site/)
+- **Página de vendas e lista de espera do Pro:** [`site/lista.html`](site/lista.html). Para ativar o recebimento de inscrições, configure `site/js/config.js`.
+- **Posts, stories e Reels para o Instagram:** [`marketing/`](marketing/). As legendas, o plano de postagem e o passo a passo da lista de espera estão em [`marketing/legendas.md`](marketing/legendas.md).
+
 ## Sobre os lembretes pelo WhatsApp
 O Dinheirado não tem servidor, então não envia mensagens sozinho. O botão do WhatsApp abre a conversa com o seu número já cadastrado e a mensagem pronta, e você só toca em enviar. Para receber alertas automáticos com o app fechado, use **Exportar para calendário**: cada conta vira um evento com alarme no Google Agenda, no calendário do iPhone ou no Outlook.
 
