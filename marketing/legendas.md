@@ -190,7 +190,7 @@ E o gerador de vídeos (precisa também de ffmpeg; aceita `v1`, `v2` ou `v3` par
 node marketing/src/gerar-videos.js
 ```
 
-E a série do TikTok:
+E a série do TikTok (aceita `1`, `2`, `3`, `4` ou `explica` para gerar só um):
 
 ```bash
 node marketing/src/gerar-tiktok.js
