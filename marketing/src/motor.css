@@ -1,0 +1,69 @@
+/* Estilos comuns aos vídeos com roteiro sincronizado (tiktok.html, explica.html). */
+/* Vídeo vertical (1080x1920). Tudo é posicionado por render(t): nada depende do relógio do navegador.
+   Área segura: o rodapé (≈ 380 px) e a lateral direita (≈ 140 px) ficam livres para a interface do TikTok. */
+body{margin:0;background:#000}
+#tela{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--papel)}
+.beat{position:absolute;inset:0;padding:380px 150px 700px 80px;display:none;flex-direction:column;align-items:flex-start;justify-content:center;gap:36px}
+.papel{background:var(--papel);color:var(--tinta)}.escura{background:var(--floresta);color:#eef6f1}.viva{background:var(--verde);color:#062016}
+/* entradas: --p vai de 0 a 1 (com easing) a partir do instante de entrada */
+[data-a]{--p:0}
+.in{opacity:var(--p);transform:translateY(calc((1 - var(--p)) * 60px))}
+.pop{opacity:min(1,calc(var(--p) * 3));transform:scale(calc(.55 + var(--p) * .45))}
+.esq{opacity:var(--p);transform:translateX(calc((1 - var(--p)) * -140px))}
+.carimbo{opacity:min(1,calc(var(--p) * 3));transform:rotate(-7deg) scale(calc(2.2 - var(--p) * 1.2))}
+.cresce{width:calc(var(--p) * var(--alvo))}
+/* legendas */
+#leg{position:absolute;left:70px;right:150px;top:1235px;height:340px;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:0 .26em;text-align:center;z-index:6;
+  font:800 84px/1.06 "Bricolage";font-stretch:88%;letter-spacing:-.01em;color:#fff;-webkit-text-stroke:16px #06150f;paint-order:stroke fill}
+#leg span{display:inline-block}
+#leg span.agora{color:var(--marca);transform:scale(1.08)}
+#leg span.futuro{opacity:.55}
+/* peças das cenas */
+.d{font-family:"Bricolage";font-stretch:88%;font-weight:800;letter-spacing:-.03em;line-height:.95}
+.gig{font-size:250px}.num{font-size:190px}.tit{font-size:104px}.tit.grande{font-size:120px}
+.sub{font:500 56px/1.25 "Inter"}.rot{font:700 44px/1 "Inter";opacity:.75}
+.neg{color:var(--parcela)}.escura .neg,.neg2{color:#ff7d90}.verde{color:var(--verde)}
+.notif{display:flex;align-items:center;gap:30px;background:#fff;color:var(--tinta);border-radius:40px;padding:34px 44px;box-shadow:0 40px 80px -40px rgba(14,44,32,.55);width:100%}
+.notif svg{flex:none;width:90px;height:90px}.notif small{display:block;font:500 34px/1.2 "Inter";color:var(--tinta2)}.notif b{font:800 76px/1 "Bricolage";font-stretch:88%}
+.chips{display:flex;flex-wrap:wrap;gap:22px}
+.chip{position:relative;padding:22px 36px;border-radius:999px;background:#fff;border:4px solid var(--linha);font:600 50px/1 "Inter"}
+.chip.risca::after{content:"";position:absolute;left:24px;top:50%;height:7px;border-radius:4px;background:var(--parcela);width:calc(var(--q,0) * (100% - 48px))}
+.chip.alerta{background:var(--marca);border-color:var(--marca)}
+.chat{display:flex;flex-direction:column;gap:24px;width:100%}
+.quem{font:700 40px/1 "Inter";opacity:.7}
+.bolha{align-self:flex-start;max-width:90%;background:#fff;color:var(--tinta);border-radius:44px 44px 44px 12px;padding:30px 40px;font:500 56px/1.25 "Inter";box-shadow:0 20px 40px -26px rgba(14,44,32,.5)}
+.bolha.eu{align-self:flex-end;background:#c9f7e3;border-radius:44px 44px 12px 44px}
+.carimbo{align-self:center;margin-top:20px;padding:20px 40px;border:10px solid var(--verde-txt);border-radius:26px;color:var(--verde-txt);font:800 78px/1 "Bricolage";font-stretch:88%}
+.escura .carimbo{border-color:var(--verde);color:var(--verde)}.viva .carimbo{border-color:#062016;color:#062016}
+.cupom{width:100%;font-size:36px;padding:56px 46px 70px}.cupom .cab b{font-size:40px}
+.cupom .l.fim span:last-child{background:none}
+.cartao{width:100%;background:#fff;color:var(--tinta);border-radius:44px;padding:46px 50px;box-shadow:0 40px 80px -40px rgba(14,44,32,.55)}
+.cartao small{display:block;font:500 38px/1.3 "Inter";color:var(--tinta2)}.cartao b{display:block;font:800 104px/1.05 "Bricolage";font-stretch:88%;margin-top:8px}
+.escuro{background:#123b2b;color:#eef6f1}
+.linha-b{display:flex;justify-content:space-between;font:500 46px/1 "JBMono";padding:26px 0;border-bottom:2px solid #2b5a46;filter:blur(13px)}
+.interrog{align-self:center;color:var(--marca)}
+.comenta{display:flex;align-items:center;gap:26px;background:#062016;color:#fff;border-radius:999px;padding:28px 46px;font:700 50px/1 "Inter"}
+.comenta svg{width:64px;height:64px}
+.pill2{padding:24px 44px;border-radius:999px;background:var(--marca);color:#062016;font:800 56px/1 "Bricolage";font-stretch:88%}
+.tag{display:flex;justify-content:space-between;width:100%;font:500 44px/1 "JBMono";padding:22px 36px;border-radius:26px;background:#123b2b}
+.tag span:last-child{color:#ff8a9b}
+.tags{display:flex;flex-direction:column;gap:14px;width:100%}
+.meses{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:100%}
+.meses i{position:relative;height:130px;border-radius:22px;background:#fff;border:3px solid var(--linha);overflow:hidden;font:600 32px/1 "Inter";font-style:normal;display:flex;align-items:flex-start;justify-content:center;padding-top:16px}
+.meses i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:37%;background:var(--parcela);opacity:.85}
+.passos{list-style:none;padding:0;margin:0;display:grid;gap:26px;width:100%;counter-reset:p}
+.passos li{counter-increment:p;display:flex;gap:28px;align-items:center;font:700 56px/1.15 "Inter"}
+.passos li::before{content:counter(p);flex:none;width:92px;height:92px;border-radius:50%;background:var(--verde);color:#062016;display:grid;place-items:center;font:800 54px/1 "Bricolage"}
+.parc{width:100%;background:#fff;border-radius:30px;padding:28px 36px;display:grid;grid-template-columns:1fr auto;gap:14px 20px;align-items:center;font:600 46px/1 "Inter"}
+.parc .barra{grid-column:1/3}.parc em{font:700 34px/1 "Inter";font-style:normal;padding:10px 18px;border-radius:999px;background:#d8f9ea;color:var(--verde-txt)}
+.parc em.aviso{background:var(--marca);color:#3d3000}
+.barra{height:22px;border-radius:12px;background:#e4ebe6;overflow:hidden}.barra i{display:block;height:100%;border-radius:12px;background:var(--verde)}
+.compara{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%}
+.op{background:#fff;border-radius:36px;padding:36px;border:5px solid var(--linha)}.op.melhor{border-color:var(--verde)}
+.op small{display:block;font:500 36px/1.25 "Inter";color:var(--tinta2)}.op b{display:block;margin-top:12px;font:800 84px/1 "Bricolage";font-stretch:88%}
+.economia{align-self:center;padding:22px 40px;border-radius:999px;background:var(--marca);font:800 60px/1 "Bricolage";font-stretch:88%}
+.citacao{font-size:112px}
+.opcoes{display:grid;gap:22px;width:100%}
+.opcoes div{display:flex;align-items:center;gap:30px;background:#062016;color:#fff;border-radius:34px;padding:26px 34px;font:700 58px/1 "Inter"}
+.opcoes b{width:84px;height:84px;border-radius:50%;background:var(--verde);color:#062016;display:grid;place-items:center;font:800 52px/1 "Bricolage"}
+.fim-marca{display:flex;align-items:center;gap:34px;font:800 130px/1 "Bricolage";font-stretch:88%;letter-spacing:-.03em}.fim-marca img{width:170px;height:170px}

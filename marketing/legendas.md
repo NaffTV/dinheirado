@@ -7,6 +7,7 @@ Peças prontas nesta pasta:
 | `posts/` | 8 imagens de feed (o post 02 é um carrossel 02a → 02b → 02c) | 1080×1350 PNG |
 | `stories/` | 2 stories | 1080×1920 PNG |
 | `videos/` | 3 Reels com narração + capa (`-capa.jpg`) de cada um | 1080×1920 MP4, 30 fps |
+| `videos/04-como-funciona.mp4` | Vídeo explicativo (66 s): como funciona, funcionalidades, site e contato. Não fala em "grátis" | 1080×1920 MP4, 30 fps, narração e legendas |
 | `tiktok/` | Série "A Bia e o Dinheirado" (3 episódios) + capas | 1080×1920 MP4, 30 fps, legendas embutidas |
 
 As narrações foram geradas com IA (ElevenLabs): voz "Paulo" nos Reels e "Celina" na personagem Bia. Os vídeos não têm música: escolha uma faixa em alta no próprio Instagram ou TikTok, com volume baixo (10 a 20%) para não cobrir a voz. As faixas do app são liberadas para uso; arquivos externos podem ser bloqueados por direitos autorais.
@@ -99,6 +100,14 @@ Entre na lista de espera e receba o convite primeiro, com condição de lançame
 
 `#dinheiradopro #financaspessoais #app #controlefinanceiro`
 
+## Vídeo "Como funciona" (04)
+
+Um vídeo para apresentar o app a quem ainda não o conhece. Serve para WhatsApp, Status, Reels, TikTok ou para enviar a um contato. Ele explica o que o Dinheirado faz, como usar (3 passos), a previsão do mês, as funcionalidades e a privacidade, e termina com o site e os seus contatos. A narração é da voz "Ana Paula" (ElevenLabs) e o vídeo não menciona que o app é grátis.
+
+Os contatos estão em `marketing/src/explica.html` (constante `CONTATO`). Para trocar, edite e rode `node marketing/src/gerar-tiktok.js explica`.
+
+Legenda sugerida: `Conheça o Dinheirado: veja quanto vai sobrar no mês antes de ele começar. Dúvidas? Me chama no WhatsApp ou por e-mail (contatos no vídeo). #financaspessoais #organizacaofinanceira #controlefinanceiro`
+
 ## Série TikTok: "A Bia e o Dinheirado"
 
 Uma história em 3 partes, contada em primeira pessoa pela Bia, com legendas sincronizadas palavra por palavra. Cada episódio termina com uma pergunta para o público comentar, e os comentários alimentam o próximo episódio.
@@ -123,7 +132,7 @@ Uma história em 3 partes, contada em primeira pessoa pela Bia, com legendas sin
 **Episódio 3 ainda sem voz.** A narração dele não foi gerada: o ElevenLabs bloqueou o plano gratuito da conta no meio do processo. O vídeo atual tem só legendas, no tempo estimado do roteiro. Para colocar a voz:
 1. Gere o áudio com a voz "Celina" e o texto de `audio/ep3.txt`. Pode ser no site do ElevenLabs, depois de assinar um plano.
 2. Salve o MP3 em `marketing/src/audio/ep3.mp3`.
-3. Atualize `audio/ep3.json` com o tempo de cada palavra. O ElevenLabs devolve esses tempos junto com o áudio (`words`). Se não tiver os tempos, mantenha os estimados e troque só `"audio": null` por `"audio": "ep3.mp3"`.
+3. Calcule o tempo de cada palavra com `python3 marketing/src/alinhar.py marketing/src/audio/ep3.mp3 marketing/src/audio/ep3.txt marketing/src/audio/ep3.json`. Ele usa as pausas do áudio e o texto exato, sem serviço externo.
 4. Rode `node marketing/src/gerar-tiktok.js 3`.
 
 ## Ativar a lista de espera
