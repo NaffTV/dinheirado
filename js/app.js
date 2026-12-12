@@ -614,20 +614,26 @@ function pulsar(el) {
 function openModal(html, { wide } = {}) {
   const root = $('#modal-root'), de = origem;
   origem = null;
-  const vt = temVT() && de?.isConnected && de.getClientRects().length > 0;
-  root.innerHTML = `<div class="modal-back${vt ? ' pre' : ''}"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  // posição do elemento tocado, lida antes de trocar o DOM (o toque pode ter sido dentro do modal anterior)
+  const o = !calmo() && de?.isConnected && de.getClientRects().length ? de.getBoundingClientRect() : null;
+  root.innerHTML = `<div class="modal-back${o ? ' cresce' : ''}"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
   const back = root.firstElementChild, modal = back.firstElementChild;
   back.addEventListener('mousedown', e => { if (e.target === back) closeModal(); });
-  const focar = () => { if (back.isConnected && !matchMedia('(pointer:coarse)').matches) { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus({ preventScroll: true }); } };
-  if (!vt) { document.body.classList.add('noscroll'); setTimeout(focar, 60); return modal; }
-  de.style.viewTransitionName = 'abrir';
-  transicao(() => {
-    de.style.viewTransitionName = '';
-    document.body.classList.add('noscroll');
-    back.classList.replace('pre', 'vt');
-    modal.style.viewTransitionName = 'abrir';
-  }, () => { modal.style.viewTransitionName = ''; back.classList.remove('vt'); focar(); });
+  document.body.classList.add('noscroll');
+  if (o) expandir(modal, o);
+  setTimeout(() => { if (back.isConnected && !matchMedia('(pointer:coarse)').matches) { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus({ preventScroll: true }); } }, o ? 300 : 60);
   return modal;
+}
+/* FLIP: o próprio modal (um único elemento) sai da posição do item tocado e se abre até o tamanho final */
+function expandir(el, o) {
+  const r = el.getBoundingClientRect();
+  if (!r.width || !el.animate) return;
+  const dx = o.left + o.width / 2 - (r.left + r.width / 2), dy = o.top + o.height / 2 - (r.top + r.height / 2);
+  const t = Math.max(0, (r.height - o.height) / 2), l = Math.max(0, (r.width - o.width) / 2);
+  el.animate([
+    { transform: `translate(${dx}px,${dy}px)`, clipPath: `inset(${t}px ${l}px round 16px)`, opacity: 0.7 },
+    { transform: 'translate(0,0)', clipPath: 'inset(0px 0px round 0px)', opacity: 1 }
+  ], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
 }
 function closeModal() {
   const back = $('#modal-root .modal-back');
@@ -2625,7 +2631,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });

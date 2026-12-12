@@ -407,11 +407,8 @@ details.mais summary::before{content:"";width:8px;height:8px;border:solid curren
 details.mais[open] summary::before{transform:rotate(45deg)}
 details.mais summary small{background:var(--card2);border-radius:99px;padding:1px 8px;font-size:12px}
 details.mais[open] .sheet-grid{margin-top:4px;animation:desce .26s var(--suave)}
-/* 2. Expandir: o elemento tocado cresce até virar o detalhe (View Transitions) */
-.modal-back.pre{display:none}
-.modal-back.vt,.modal-back.vt .modal{animation:none}
-::view-transition-group(abrir){animation-duration:.34s;animation-timing-function:cubic-bezier(.3,1.2,.4,1);overflow:hidden;border-radius:22px}
-::view-transition-old(abrir),::view-transition-new(abrir){height:100%;object-fit:none;object-position:left top;animation-duration:.2s}
+/* 2. Expandir: o modal cresce a partir do item tocado (FLIP no JS); cartão -> detalhe com View Transitions */
+.modal-back.cresce .modal{animation:none}
 .nav .view{view-transition-name:conteudo}
 html:not(.nav) .cc{view-transition-name:none!important}
 ::view-transition-group(conteudo){animation-duration:.26s;animation-timing-function:var(--suave)}
