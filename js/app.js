@@ -107,10 +107,13 @@ const DEFAULT_CATS = [
 const PALETTE = ['#2ee59d', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#eab308', '#84cc16', '#64748b', '#0f172a'];
 const ACC_TYPES = { corrente: 'Conta corrente', carteira: 'Carteira / dinheiro', poupanca: 'Poupança', investimento: 'Investimentos', outro: 'Outro' };
 const SAVING_TYPES = ['poupanca', 'investimento'];
+/* Vínculo conta → receita que paga. Conta: t:<tx> | o:<fixa>:<mês> | i:<cartão>:<mês> | w:<compra> | n:<informal>. Receita: t:<tx> | o:<fixa>:<mês> */
+const BK_RE = /^(?:[twn]:[\w-]{1,40}|[oi]:[\w-]{1,40}:\d{4}-\d{2})$/;
+const FK_RE = /^(?:t:[\w-]{1,40}|o:[\w-]{1,40}:\d{4}-\d{2})$/;
 
 function blank() {
   return {
-    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '', chequeRate: 0, cardRate: 0, savingGoal: null, quickUse: {} },
+    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '', chequeRate: 0, cardRate: 0, savingGoal: null, quickUse: {} }, funding: {},
     accounts: [], cards: [], categories: DEFAULT_CATS.map(([id, name, icon, color, kind]) => ({ id, name, icon, color, kind })),
     tx: [], purchases: [], recurring: [], pots: [], wishes: [], budgets: {}, informal: [], log: [],
   };
@@ -157,6 +160,7 @@ function normalize(d) {
   d.log = d.log.slice(0, 1500);
   if (!d.budgets || typeof d.budgets !== 'object' || Array.isArray(d.budgets)) d.budgets = {};
   if (!d.categories.length) d.categories = b.categories;
+  { const f = d.funding, o = {}; if (f && typeof f === 'object' && !Array.isArray(f)) for (const [k, v] of Object.entries(f).slice(0, 5000)) if (BK_RE.test(k) && typeof v === 'string' && FK_RE.test(v)) o[k] = v; d.funding = o; }
   d.settings = { ...b.settings, ...(d.settings && typeof d.settings === 'object' ? d.settings : {}) };
   d.settings.remindDays = clamp(int(d.settings.remindDays), 0, 30);
   { const q = d.settings.quickUse, o = {}; if (q && typeof q === 'object') for (const [k, v] of Object.entries(q)) if (/^[a-zA-Z]{2,20}(:[a-z]{2,12})?$/.test(k)) o[k] = clamp(int(v), 0, 9999); d.settings.quickUse = o; }
@@ -293,7 +297,7 @@ async function addAttachments(entity, files) {
   return added;
 }
 
-const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, ccRect: null, histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
+const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, ccRect: null, upTab: 'vencer', histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
 
 /* ===================== Lookups ===================== */
 const NOCAT = { name: 'Sem categoria', icon: '•', color: '#94a3b8' };
@@ -515,15 +519,61 @@ const infPaid = i => (i.payments || []).reduce((s, x) => s + x.amount, 0);
 const infLeft = i => Math.max(0, i.amount - infPaid(i));
 function upcoming(days = 30) {
   const lim = addDays(today(), days), list = [], cm = thisMonth();
-  for (const x of S.tx) if (!x.paid && txDue(x) <= lim && (x.type === 'income' || x.type === 'expense')) list.push({ date: txDue(x), desc: x.desc, amount: x.amount, type: x.type, act: `data-action="payTx" data-id="${x.id}"` });
+  for (const x of S.tx) if (!x.paid && txDue(x) <= lim && (x.type === 'income' || x.type === 'expense')) list.push({ key: txKey(x), date: txDue(x), desc: x.desc, amount: x.amount, type: x.type, act: `data-action="payTx" data-id="${x.id}"` });
   for (let k = -3; k <= 2; k++) {
     const m = addM(cm, k);
-    for (const o of occurrences(m)) if (!o.done && o.date <= lim) list.push({ date: o.date, desc: o.r.desc + (o.n ? ` (${o.i}/${o.n})` : ''), amount: o.r.amount, type: o.r.type, act: `data-action="payOcc" data-id="${o.r.id}" data-m="${m}"` });
-    for (const c of S.cards) { const iv = invoice(c, m); if (iv.remaining > 0 && iv.due <= lim) list.push({ date: iv.due, desc: `Fatura ${c.name}`, amount: iv.remaining, type: 'invoice', act: `data-action="payInvoice" data-id="${c.id}" data-m="${m}"` }); }
+    for (const o of occurrences(m)) if (!o.done && o.date <= lim) list.push({ key: `o:${o.r.id}:${m}`, date: o.date, desc: o.r.desc + (o.n ? ` (${o.i}/${o.n})` : ''), amount: o.r.amount, type: o.r.type, act: `data-action="payOcc" data-id="${o.r.id}" data-m="${m}"` });
+    for (const c of S.cards) { const iv = invoice(c, m); if (iv.remaining > 0 && iv.due <= lim) list.push({ key: `i:${c.id}:${m}`, date: iv.due, desc: `Fatura ${c.name}`, amount: iv.remaining, type: 'invoice', act: `data-action="payInvoice" data-id="${c.id}" data-m="${m}"` }); }
   }
-  for (const w of S.wishes) { const s = w.schedule; if (s && !w.bought && s.date <= lim) list.push({ date: s.date, desc: `Compra agendada: ${w.name}${s.method === 'cartao' ? ` (${s.n}x no cartão)` : ''}`, amount: s.method === 'cartao' ? Math.ceil(s.amount / s.n) : s.amount, type: 'wish', act: `data-action="wishDue" data-id="${w.id}"` }); }
-  for (const i of S.informal) { const left = infLeft(i); if (left > 0 && i.dueDate && i.dueDate <= lim) list.push({ date: i.dueDate, desc: `${i.kind === 'pagar' ? 'Pagar' : 'Receber de'} ${i.person}: ${i.desc}`, amount: left, type: i.kind === 'pagar' ? 'expense' : 'income', act: `data-action="payInformal" data-id="${i.id}"` }); }
+  for (const w of S.wishes) { const s = w.schedule; if (s && !w.bought && s.date <= lim) list.push({ key: `w:${w.id}`, date: s.date, desc: `Compra agendada: ${w.name}${s.method === 'cartao' ? ` (${s.n}x no cartão)` : ''}`, amount: s.method === 'cartao' ? Math.ceil(s.amount / s.n) : s.amount, type: 'wish', act: `data-action="wishDue" data-id="${w.id}"` }); }
+  for (const i of S.informal) { const left = infLeft(i); if (left > 0 && i.dueDate && i.dueDate <= lim) list.push({ key: `n:${i.id}`, date: i.dueDate, desc: `${i.kind === 'pagar' ? 'Pagar' : 'Receber de'} ${i.person}: ${i.desc}`, amount: left, type: i.kind === 'pagar' ? 'expense' : 'income', act: `data-action="payInformal" data-id="${i.id}"` }); }
   return list.sort((a, b) => a.date.localeCompare(b.date));
+}
+/* ===================== Receita que paga cada conta ===================== */
+const txKey = t => t.recurringId && t.occ ? `o:${t.recurringId}:${t.occ}` : t.type === 'invoice' ? `i:${t.cardId}:${t.invoiceKey || mkey(t.date)}` : `t:${t.id}`;
+function fundInfo(fk) {
+  if (!FK_RE.test(fk)) return null;
+  const [k, id, m] = fk.split(':');
+  if (k === 't') { const t = byId(S.tx, id); return t && t.type === 'income' ? { desc: t.desc, date: txDue(t), amount: t.amount, ok: !!t.paid } : null; }
+  const r = byId(S.recurring, id); if (!r || r.type !== 'income') return null;
+  const t = S.tx.find(x => x.recurringId === id && x.occ === m);
+  return t ? { desc: t.desc, date: txDue(t), amount: t.amount, ok: !!t.paid } : { desc: r.desc, date: dateIn(m, r.day), amount: r.amount, ok: false };
+}
+function billInfo(bk) {
+  if (!BK_RE.test(bk)) return null;
+  const [k, id, m] = bk.split(':');
+  if (k === 't') { const t = byId(S.tx, id); return t ? { desc: t.desc, amount: t.amount, date: txDue(t) } : null; }
+  if (k === 'o') { const r = byId(S.recurring, id); if (!r) return null; const t = S.tx.find(x => x.recurringId === id && x.occ === m); return t ? { desc: t.desc, amount: t.amount, date: txDue(t) } : { desc: r.desc, amount: r.amount, date: dateIn(m, r.day) }; }
+  if (k === 'i') { const c = card(id); if (!c) return null; const iv = invoice(c, m); return { desc: `Fatura ${c.name} (${mshort(m)})`, amount: iv.total, date: iv.due }; }
+  if (k === 'w') { const w = byId(S.wishes, id), sc = w?.schedule; return sc ? { desc: `Compra agendada: ${w.name}`, amount: sc.method === 'cartao' ? Math.ceil(sc.amount / sc.n) : sc.amount, date: sc.date } : null; }
+  const i = byId(S.informal, id); return i ? { desc: `Pagar ${i.person}: ${i.desc}`, amount: i.amount, date: i.dueDate || i.date } : null;
+}
+const fundOf = bk => { const f = S.funding[bk]; return f && fundInfo(f) ? f : null; };
+const fundLabel = fk => { const f = fundInfo(fk); return f ? `${f.desc} · ${fdate(f.date)}` : ''; };
+function setFund(bk, fk) { if (!BK_RE.test(bk)) return; if (fk && fundInfo(fk)) S.funding[bk] = fk; else delete S.funding[bk]; }
+function fundUse(fk, skip = '') { // contas já cobertas por esta receita
+  let n = 0, v = 0;
+  for (const [bk, f] of Object.entries(S.funding)) if (f === fk && bk !== skip) { const b = billInfo(bk); if (b) { n++; v += b.amount; } }
+  return { n, v };
+}
+function fundChoices(m) { // receitas do mês da conta, do anterior e do seguinte: recebidas, pendentes e previstas (fixas)
+  const ms = [addM(m, -1), m, addM(m, 1)], keys = new Set();
+  for (const t of S.tx) if (t.type === 'income' && ms.includes(mkey(txDue(t)))) keys.add(txKey(t));
+  for (const mm of ms) for (const o of occurrences(mm)) if (!o.done && o.r.type === 'income') keys.add(`o:${o.r.id}:${mm}`);
+  return [...keys].map(k => ({ k, ...fundInfo(k) })).filter(x => x.desc).sort((a, b) => a.date.localeCompare(b.date));
+}
+const fundPill = bk => { const fk = fundOf(bk); return `<button type="button" class="fund${fk ? '' : ' add'}" data-action="fundPick" data-k="${esc(bk)}" aria-label="${fk ? 'Trocar a receita que paga esta conta' : 'Escolher a receita que paga esta conta'}">${fk ? `💰 ${esc(fundLabel(fk))}` : '+ receita'}</button>`; };
+const fundField = (bk, m) => ({ name: 'fund', type: 'select', label: 'Pago com a receita (opcional)', value: fundOf(bk) || '', options: [{ v: '', l: 'Não vincular' }, ...fundChoices(m).map(x => ({ v: x.k, l: `${x.desc} · ${fdate(x.date)} · ${money(x.amount)}${x.ok ? '' : ' (prevista)'}` }))] });
+function recentPaid(days = 30) {
+  const from = addDays(today(), -days), t0 = today(), out = [];
+  for (const t of S.tx) {
+    if (!t.paid || t.payId || !['expense', 'invoice'].includes(t.type)) continue;
+    const pd = txDue(t); if (pd < from || pd > t0) continue;
+    out.push({ key: txKey(t), desc: t.desc, amount: t.amount, pd, type: t.type, act: `data-action="editTx" data-id="${t.id}"` });
+  }
+  for (const i of S.informal) if (i.kind === 'pagar') for (const x of i.payments || []) if (x.date >= from && x.date <= t0)
+    out.push({ key: `n:${i.id}`, desc: `Pago a ${i.person}: ${i.desc}`, amount: x.amount, pd: x.date, type: 'expense', act: 'data-action="nav" data-to="informais"' });
+  return out.sort((a, b) => b.pd.localeCompare(a.pd));
 }
 const dueSoon = () => upcoming(S.settings.remindDays).filter(u => u.type !== 'income');
 function topExpenses(period, base = ui.month) {
@@ -541,7 +591,7 @@ function paidItems(m, rec) {
     const pd = txDue(t); if (mkey(pd) !== m) continue;
     if (rec ? t.type !== 'income' : !['expense', 'invoice'].includes(t.type)) continue;
     const c = t.type === 'invoice' ? { icon: '💳', color: card(t.cardId)?.color || '#64748b' } : cat(t.category);
-    out.push({ desc: t.desc, amount: t.amount, pd, ic: esc(c.icon), color: c.color, sub: `${t.type === 'invoice' ? 'fatura' : 'lançado em'} ${t.type === 'invoice' ? mshort(t.invoiceKey || mkey(t.date)) : fdateFull(t.date)} · ${rec ? 'recebido' : 'pago'} em <b>${fdateFull(pd)}</b> · ${esc(acc(t.accountId)?.name || '')}`, act: `data-action="editTx" data-id="${t.id}"`, undo: `data-action="unpayTx" data-id="${t.id}"` });
+    out.push({ desc: t.desc, amount: t.amount, pd, ic: esc(c.icon), color: c.color, sub: `${t.type === 'invoice' ? 'fatura' : 'lançado em'} ${t.type === 'invoice' ? mshort(t.invoiceKey || mkey(t.date)) : fdateFull(t.date)} · ${rec ? 'recebido' : 'pago'} em <b>${fdateFull(pd)}</b> · ${esc(acc(t.accountId)?.name || '')}${!rec && fundOf(txKey(t)) ? ` · 💰 ${esc(fundLabel(fundOf(txKey(t))))}` : ''}`, act: `data-action="editTx" data-id="${t.id}"`, undo: `data-action="unpayTx" data-id="${t.id}"` });
   }
   for (const i of S.informal) if ((i.kind === 'receber') === rec) for (const x of i.payments || []) if (mkey(x.date) === m)
     out.push({ desc: `${rec ? 'Recebido de' : 'Pago a'} ${i.person}: ${i.desc}`, amount: x.amount, pd: x.date, ic: '🤝', color: '#d946ef', sub: `informal · ${rec ? 'recebido' : 'pago'} em <b>${fdateFull(x.date)}</b>${x.accountId ? ' · ' + esc(acc(x.accountId)?.name || '') : ''}`, act: 'data-action="nav" data-to="informais"', undo: `data-action="unpayInf" data-id="${i.id}" data-pid="${x.id}"` });
@@ -802,11 +852,12 @@ function confirmPayForm(t) {
     fields: [
       { name: 'payDate', type: 'date', label: inc ? 'Data do recebimento' : 'Data do pagamento', value: today(), required: true, half: true },
       { name: 'accountId', type: 'select', label: 'Conta', options: accOpts(), value: t.accountId, half: true },
+      ...(inc ? [] : [fundField(txKey(t), mkey(txDue(t)))]),
       { name: 'files', type: 'file', label: 'Anexar comprovante (opcional)' },
     ],
     submit: inc ? 'Confirmar recebimento' : 'Confirmar pagamento', cancel: 'Não confirmar',
     log: () => ['pay', `${inc ? 'Recebido' : 'Pago'}: ${t.desc}`, t.amount],
-    onSubmit(v) { t.paid = true; t.payDate = v.payDate; t.accountId = v.accountId; if (v.files.length) setTimeout(() => addAttachments(t, v.files), 0); return { msg: inc ? 'Recebimento confirmado ✓' : 'Pagamento confirmado ✓' }; },
+    onSubmit(v) { t.paid = true; t.payDate = v.payDate; t.accountId = v.accountId; if (!inc) setFund(txKey(t), v.fund); if (v.files.length) setTimeout(() => addAttachments(t, v.files), 0); return { msg: inc ? 'Recebimento confirmado ✓' : 'Pagamento confirmado ✓' }; },
   });
 }
 function moveEditForm(t) {
@@ -1031,12 +1082,14 @@ function payOccForm(r, m) {
       { name: 'amount', type: 'money', label: 'Valor', value: r.amount, required: true, half: true },
       { name: 'date', type: 'date', label: isInc ? 'Data do recebimento' : 'Data do pagamento', value: today(), required: true, half: true },
       { name: 'accountId', type: 'select', label: 'Conta', options: accOpts(), value: r.accountId },
+      ...(isInc ? [] : [fundField(`o:${r.id}:${m}`, m)]),
     ],
     submit: isInc ? 'Confirmar recebimento' : 'Confirmar pagamento', cancel: 'Não confirmar',
     extraBtns: `<button type="button" class="btn ghost" data-action="skipOcc" data-id="${r.id}" data-m="${m}">Pular este mês</button>`,
     log: v => ['pay', `${isInc ? 'Recebido' : 'Pago'}: ${r.desc} (${mshort(m)})`, v.amount],
     onSubmit(v) {
       S.tx.push({ id: uid(), type: r.type, desc: r.desc, amount: v.amount, date: due, payDate: v.date, accountId: v.accountId, category: r.category, paid: true, recurringId: r.id, occ: m });
+      if (!isInc) setFund(`o:${r.id}:${m}`, v.fund);
       return { msg: isInc ? 'Recebimento confirmado ✓' : 'Pagamento confirmado ✓' };
     },
   });
@@ -1052,11 +1105,13 @@ function payInvoiceForm(c, key) {
       { name: 'amount', type: 'money', label: 'Valor do pagamento', value: iv.remaining || '', required: true, half: true, hint: 'Pode ser parcial.' },
       { name: 'date', type: 'date', label: 'Data do pagamento', value: today(), required: true, half: true },
       { name: 'accountId', type: 'select', label: 'Pagar com a conta', options: accOpts(), value: c.payAccountId || S.accounts[0].id },
+      fundField(`i:${c.id}:${key}`, key),
     ],
     submit: 'Confirmar pagamento', cancel: 'Não confirmar',
     log: v => ['pay', `Fatura paga: ${c.name} (${mshort(key)})`, v.amount],
     onSubmit(v) {
       S.tx.push({ id: uid(), type: 'invoice', cardId: c.id, invoiceKey: key, desc: `Fatura ${c.name} (${mshort(key)})`, amount: v.amount, date: v.date, payDate: v.date, accountId: v.accountId, paid: true });
+      setFund(`i:${c.id}:${key}`, v.fund);
       return { msg: 'Pagamento da fatura confirmado ✓' };
     },
   });
@@ -1609,7 +1664,7 @@ const VIEWS = {
     const cm = thisMonth(), nm = addM(cm, 1);
     const avail = availableBalance(), saved = savedTotal(), debt = S.cards.reduce((s, c) => s + cardUsed(c), 0);
     const md = monthData(cm), nd = monthData(nm), proj = projection(7);
-    const up = upcoming(30).slice(0, 7);
+    const up = upcoming(30).slice(0, 7), pagas = recentPaid(30), aba = ui.upTab === 'pagas' ? 'pagas' : 'vencer';
     const toPayCards = S.cards.reduce((s, c) => s + dueInvoice(c).remaining, 0);
     const h = new Date().getHours(), hi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
     const res = md.totalInc - md.totalExp;
@@ -1645,8 +1700,10 @@ const VIEWS = {
     </div>
     <div class="grid g2 section">
       <div class="card">
-        <div class="card-head"><h3>Próximos vencimentos (30 dias)</h3></div>
-        ${up.length ? `<div class="list">${up.map(u => row({ ic: u.type === 'invoice' ? '💳' : u.type === 'income' ? '💰' : u.type === 'wish' ? '🛍️' : '🧾', color: u.type === 'income' ? '#22c55e' : u.date < today() ? '#ef4444' : '#f59e0b', title: esc(u.desc), sub: `${u.date < today() ? '<span class="neg">Atrasado · </span>' : ''}${dayLabel(u.date)}`, amt: signed(u.amount, u.type === 'income' ? '+' : '-'), tone: u.type === 'income' ? 'pos' : '', act: u.act })).join('')}</div>` : empty('✅', 'Nada vencendo', 'Nenhuma conta pendente nos próximos 30 dias.')}
+        <div class="card-head up-head"><h3>${aba === 'pagas' ? 'Pagas (30 dias)' : 'Próximos vencimentos (30 dias)'}</h3><div class="tabs" role="tablist"><button role="tab" aria-selected="${aba === 'vencer'}" class="${aba === 'vencer' ? 'on' : ''}" data-action="upTab" data-t="vencer">A vencer</button><button role="tab" aria-selected="${aba === 'pagas'}" class="${aba === 'pagas' ? 'on' : ''}" data-action="upTab" data-t="pagas">Pagas <small>${pagas.length}</small></button></div></div>
+        ${aba === 'vencer'
+          ? (up.length ? `<div class="list">${up.map(u => { const inc = u.type === 'income', cob = inc ? fundUse(u.key) : null; return row({ ic: u.type === 'invoice' ? '💳' : inc ? '💰' : u.type === 'wish' ? '🛍️' : '🧾', color: inc ? '#22c55e' : u.date < today() ? '#ef4444' : '#f59e0b', title: esc(u.desc), sub: `${u.date < today() ? '<span class="neg">Atrasado · </span>' : ''}${dayLabel(u.date)}${inc ? (cob.n ? ` · cobre ${cob.n} conta(s) · ${money(cob.v)}` : '') : fundPill(u.key)}`, amt: signed(u.amount, inc ? '+' : '-'), tone: inc ? 'pos' : '', act: u.act }); }).join('')}</div>` : empty('✅', 'Nada vencendo', 'Nenhuma conta pendente nos próximos 30 dias.'))
+          : (pagas.length ? `<div class="list">${pagas.slice(0, 7).map(u => row({ ic: u.type === 'invoice' ? '💳' : '✅', color: '#22c55e', title: esc(u.desc), sub: `Pago ${u.pd === today() ? 'hoje' : u.pd === addDays(today(), -1) ? 'ontem' : 'em ' + fdateFull(u.pd)}${fundPill(u.key)}`, amt: signed(u.amount, '-'), act: u.act })).join('')}</div>${pagas.length > 7 ? `<button class="link" data-action="nav" data-to="historico" style="margin-top:8px">Ver todas no histórico (${pagas.length})</button>` : ''}` : empty('🧾', 'Nenhuma conta paga', 'As contas pagas nos últimos 30 dias aparecem aqui.'))}
       </div>
       <div class="card">
         <div class="card-head"><h3>Projeção do saldo</h3><button class="link" data-action="goPlan" data-tab="projecao">Ver 12 meses</button></div>
@@ -2333,6 +2390,24 @@ const A = {
   budgets: () => budgetForm(),
   newCat: () => catForm(), editCat: d => catForm(byId(S.categories, d.id)),
   profile: () => profileForm(),
+  upTab: d => { ui.upTab = d.t === 'pagas' ? 'pagas' : 'vencer'; render(); },
+  fundPick(d) {
+    const b = billInfo(d.k); if (!b) return;
+    const cur = fundOf(d.k), list = fundChoices(mkey(b.date));
+    const opt = x => {
+      const u = fundUse(x.k, d.k), sobra = x.amount - u.v - b.amount;
+      return `<button type="button" class="row fund-opt${x.k === cur ? ' on' : ''}" data-action="fundSet" data-k="${esc(d.k)}" data-f="${esc(x.k)}"><div class="ic" style="--c:#22c55e">💰</div><div class="grow"><div class="t">${esc(x.desc)}${x.k === cur ? ' <span class="pill pos">atual</span>' : ''}</div><div class="s">${x.ok ? 'recebida' : 'prevista'} ${fdateFull(x.date)} · ${money(x.amount)}${u.n ? ` · já cobre ${u.n} conta(s): ${money(u.v)}` : ''}</div></div><div class="amt ${sobra < 0 ? 'neg' : 'pos'}">${sobra < 0 ? 'faltam ' + money(-sobra) : 'sobram ' + money(sobra)}<small>com esta conta</small></div></button>`;
+    };
+    openModal(`<div class="mhead"><h2>Pagar com qual receita?</h2><button class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div>
+      <div class="preview" style="display:block"><b>${esc(b.desc)}</b> · ${money(b.amount)} · vence ${fdateFull(b.date)}</div>
+      ${list.length ? `<div class="list" style="margin-top:10px">${list.map(opt).join('')}</div>` : empty('💰', 'Nenhuma receita por perto', `Cadastre uma receita entre ${mlabel(addM(mkey(b.date), -1))} e ${mlabel(addM(mkey(b.date), 1))}, como o salário, para vincular esta conta.`, '<button class="btn primary" data-action="newTx" data-type="income">+ Receita</button>')}
+      <div class="mfoot">${cur ? `<button class="btn ghost danger" data-action="fundSet" data-k="${esc(d.k)}" data-f="">Remover vínculo</button>` : ''}<span class="grow"></span><button class="btn ghost" data-action="closeModal">Fechar</button></div>`);
+  },
+  fundSet(d) {
+    const b = billInfo(d.k), f = d.f ? fundInfo(d.f) : null; if (!b) return;
+    setFund(d.k, d.f); save(); closeModal(); render();
+    toast(f ? `${b.desc} → ${f.desc} ✓` : 'Vínculo removido');
+  },
   toggleHide() {
     S.settings.hide = !S.settings.hide; save(); render();
     if (!S.settings.hide && !calmo()) { const v = $('#view'); v.classList.remove('revela'); void v.offsetWidth; v.classList.add('revela'); setTimeout(() => v.classList.remove('revela'), 650); }
@@ -2635,7 +2710,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.4.0';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });

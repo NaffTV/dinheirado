@@ -430,3 +430,18 @@ details.mais[open] .sheet-grid{margin-top:4px;animation:desce .4s var(--suave)}
   .mfoot .grow{display:none}
 }
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* v1.4: receita que paga cada conta */
+.fund{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--pos) 35%,var(--line));background:color-mix(in srgb,var(--pos) 12%,transparent);color:var(--pos);border-radius:99px;padding:1px 9px;font-size:11.5px;font-weight:600;line-height:1.5;cursor:pointer;vertical-align:middle;white-space:nowrap;position:relative;transition:transform .28s var(--mola),background .2s}
+.fund:hover{background:color-mix(in srgb,var(--pos) 20%,transparent)}
+.fund.add{background:transparent;border-style:dashed;border-color:color-mix(in srgb,var(--muted) 45%,var(--line));color:var(--muted)}
+.fund:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row .s:has(.fund){white-space:normal;overflow:visible}
+.row .s .fund{display:flex;width:fit-content;max-width:100%;margin-top:4px}
+.fund-opt .s{white-space:normal}
+button.row{width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}
+button.row:last-child{border-bottom:0}
+button.row:hover{background:var(--card2)}
+.fund-opt.on{background:color-mix(in srgb,var(--pos) 10%,transparent)}
+.fund-opt .amt small{font-size:11px}
+.up-head{flex-wrap:wrap}
+@media (pointer:coarse){.fund{padding:5px 11px;font-size:12px;margin-top:4px}.fund::after{content:"";position:absolute;inset:-8px -4px}}

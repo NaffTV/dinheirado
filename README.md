@@ -20,6 +20,7 @@ Plataforma de **organização financeira pessoal** para celular e computador. É
 | **Datas de compra e de pagamento** | Cada lançamento tem a data da compra e a data de pagamento (vencimento). Compras no cartão mostram em que dia são pagas, pelo vencimento da fatura |
 | **Confirmação de pagamentos** | Toda baixa pede confirmação, com as opções *Confirmar* ou *Não confirmar*. Qualquer pagamento pode ser desfeito |
 | **Agendamento de contas** | Contas a pagar com vencimento ficam pendentes até a confirmação e aparecem em vencimentos, projeção e lembretes |
+| **Vencimentos e pagas** | No Início, abas "A vencer" e "Pagas" (últimos 30 dias, com a data do pagamento). Cada conta pode ser ligada à receita que a paga (recebida ou prevista, como o salário): o app mostra quanto da receita já está comprometido e quanto sobra. Também dá para escolher a receita ao confirmar o pagamento, e ela aparece no histórico |
 | **Lembretes** | Aviso das contas que vencem nos próximos dias (prazo configurável). Lembrete pelo WhatsApp com a mensagem pronta para o número cadastrado, exportação para o calendário (.ics) com alarmes e notificações no aparelho |
 | **Informais** | Me devem / eu devo: empréstimos, fiado e divisão de contas com amigos e família. Aceita pagamentos parciais, mostra atrasos e tem cobrança pelo WhatsApp |
 | **Histórico** | Contas pagas e recebimentos de cada mês, com data de pagamento e botão de desfazer, e registro de atividades com data e hora |
