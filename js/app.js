@@ -110,7 +110,7 @@ const SAVING_TYPES = ['poupanca', 'investimento'];
 
 function blank() {
   return {
-    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '', chequeRate: 0, cardRate: 0, savingGoal: null },
+    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '', chequeRate: 0, cardRate: 0, savingGoal: null, quickUse: {} },
     accounts: [], cards: [], categories: DEFAULT_CATS.map(([id, name, icon, color, kind]) => ({ id, name, icon, color, kind })),
     tx: [], purchases: [], recurring: [], pots: [], wishes: [], budgets: {}, informal: [], log: [],
   };
@@ -159,6 +159,7 @@ function normalize(d) {
   if (!d.categories.length) d.categories = b.categories;
   d.settings = { ...b.settings, ...(d.settings && typeof d.settings === 'object' ? d.settings : {}) };
   d.settings.remindDays = clamp(int(d.settings.remindDays), 0, 30);
+  { const q = d.settings.quickUse, o = {}; if (q && typeof q === 'object') for (const [k, v] of Object.entries(q)) if (/^[a-zA-Z]{2,20}(:[a-z]{2,12})?$/.test(k)) o[k] = clamp(int(v), 0, 9999); d.settings.quickUse = o; }
   d.settings.chequeRate = clamp(+d.settings.chequeRate || 0, 0, 30); d.settings.cardRate = clamp(+d.settings.cardRate || 0, 0, 30);
   { const g = d.settings.savingGoal; d.settings.savingGoal = g && ['pct', 'fixed'].includes(g.type) && +g.value > 0 ? { type: g.type, value: g.type === 'pct' ? clamp(+g.value, 0, 100) : int(g.value) } : null; }
   d.settings.phone = d.settings.phone ? normPhone('+' + String(d.settings.phone).replace(/\D/g, '')) : '';
@@ -292,7 +293,7 @@ async function addAttachments(entity, files) {
   return added;
 }
 
-const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
+const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, vtCard: null, histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
 
 /* ===================== Lookups ===================== */
 const NOCAT = { name: 'Sem categoria', icon: '•', color: '#94a3b8' };
@@ -597,20 +598,42 @@ function bars(rows, keys) {
 }
 
 /* ===================== Modal / formulários ===================== */
+/* Movimento: microinterações curtas, só transform/opacity/clip-path, e nada quando o sistema pede menos movimento */
+const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const temVT = () => !!document.startViewTransition && !calmo();
+let origem = null; // elemento tocado na ação atual: o modal "cresce" a partir dele
+function transicao(update, fim = () => {}) {
+  const t = document.startViewTransition(update);
+  t.ready.catch(() => {});
+  t.finished.then(fim, fim);
+}
+function pulsar(el) {
+  if (!el?.animate || calmo()) return;
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+}
 function openModal(html, { wide } = {}) {
-  const root = $('#modal-root');
-  root.innerHTML = `<div class="modal-back"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
-  const back = root.firstElementChild;
+  const root = $('#modal-root'), de = origem;
+  origem = null;
+  const vt = temVT() && de?.isConnected && de.getClientRects().length > 0;
+  root.innerHTML = `<div class="modal-back${vt ? ' pre' : ''}"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const back = root.firstElementChild, modal = back.firstElementChild;
   back.addEventListener('mousedown', e => { if (e.target === back) closeModal(); });
-  document.body.classList.add('noscroll');
-  if (!matchMedia('(pointer:coarse)').matches) setTimeout(() => { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus(); }, 60);
-  return back.firstElementChild;
+  const focar = () => { if (back.isConnected && !matchMedia('(pointer:coarse)').matches) { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus({ preventScroll: true }); } };
+  if (!vt) { document.body.classList.add('noscroll'); setTimeout(focar, 60); return modal; }
+  de.style.viewTransitionName = 'abrir';
+  transicao(() => {
+    de.style.viewTransitionName = '';
+    document.body.classList.add('noscroll');
+    back.classList.replace('pre', 'vt');
+    modal.style.viewTransitionName = 'abrir';
+  }, () => { modal.style.viewTransitionName = ''; back.classList.remove('vt'); focar(); });
+  return modal;
 }
 function closeModal() {
   const back = $('#modal-root .modal-back');
   document.body.classList.remove('noscroll');
   if (!back) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { back.remove(); return; }
+  if (calmo()) { back.remove(); return; }
   back.classList.add('closing');
   setTimeout(() => back.remove(), 210);
 }
@@ -1499,7 +1522,6 @@ async function checkReminders(force) {
     st.lastNotified = today(); save();
   } catch (e) { console.warn('Notificação:', e); }
 }
-const skeleton = () => `<div aria-busy="true" aria-label="Carregando"><div class="grid g4">${'<div class="skel h90"></div>'.repeat(4)}</div><div class="grid g2 section"><div class="skel h220"></div><div class="skel h220"></div></div><div class="skel h300 section"></div></div>`;
 function countUp(root) {
   if (S.settings.hide || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const targets = [];
@@ -1511,7 +1533,7 @@ function countUp(root) {
     const c = parseMoney(txt); if (c) targets.push([t, c]);
   }
   if (!targets.length) return;
-  const t0 = performance.now(), dur = 750;
+  const t0 = performance.now(), dur = 400;
   const step = now => {
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     for (const [el, c] of targets) el.textContent = BRL.format(Math.round(c * e) / 100);
@@ -1911,7 +1933,8 @@ function wishBanner() {
 function ccTile(c, big) {
   const used = cardUsed(c), iv = dueInvoice(c), [st] = STATUS[iv.status];
   const pct = c.limit ? used / c.limit * 100 : 0;
-  return `<div class="cc${big ? ' big' : ''}" style="--c:${col(c.color)}" ${big ? '' : `data-action="nav" data-to="cartao/${c.id}" role="button" tabindex="0"`}>
+  const vt = ui.vtCard === c.id ? `;view-transition-name:cc-${c.id.replace(/[^a-z0-9_-]/gi, '')}` : '';
+  return `<div class="cc${big ? ' big' : ''}" style="--c:${col(c.color)}${vt}" ${big ? '' : `data-action="nav" data-to="cartao/${c.id}" role="button" tabindex="0"`}>
     <div class="cc-top"><span>${esc(c.name)}</span><span class="cc-chip"></span></div>
     <div class="cc-lbl">Fatura de ${mshort(iv.key)} · ${st} · vence ${fdate(iv.due)}</div>
     <div class="cc-val">${money(iv.remaining || iv.total)}</div>
@@ -2153,7 +2176,6 @@ const ROUTES = [
   ['contas', 'Contas', 'wallet'], ['historico', 'Histórico', 'clock'], ['relatorios', 'Relatórios', 'chart'], ['ajustes', 'Ajustes', 'gear'],
 ];
 const BOTTOM = ['inicio', 'lancamentos', 'cartoes', 'planejamento'];
-let paintTimer = 0;
 function render() {
   const [r, arg] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
   ui.route = VIEWS[r] ? r : 'inicio'; ui.arg = arg ? decodeURIComponent(arg) : null;
@@ -2164,13 +2186,15 @@ function render() {
   document.title = ui.route === 'inicio' ? 'Dinheirado' : `${title} · Dinheirado`;
   const view = $('#view'), changed = ui.lastRoute !== location.hash, first = ui.lastRoute === null;
   ui.lastRoute = location.hash;
-  clearTimeout(paintTimer);
-  const paint = () => {
+  const paint = (entrada = true) => {
     view.innerHTML = VIEWS[ui.route]();
-    if (changed) { view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); countUp(view); }
+    if (changed) { view.classList.remove('enter'); if (entrada) { void view.offsetWidth; view.classList.add('enter'); } countUp(view); }
   };
-  if (changed && !first) { view.classList.remove('enter'); view.innerHTML = skeleton(); window.scrollTo(0, 0); paintTimer = setTimeout(paint, 110); }
-  else { if (changed) window.scrollTo(0, 0); paint(); }
+  if (changed && !first && temVT()) {
+    const h = document.documentElement;
+    h.classList.add('nav');
+    transicao(() => { window.scrollTo(0, 0); paint(false); }, () => h.classList.remove('nav'));
+  } else { if (changed) window.scrollTo(0, 0); paint(); }
   $('#sidenav').innerHTML = ROUTES.map(([id, t, ic]) => `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}"${navRoute === id ? ' aria-current="page"' : ''}>${icon(ic)}${t}</a>`).join('');
   $('#bottomnav').innerHTML = BOTTOM.map(id => { const [, t, ic] = ROUTES.find(x => x[0] === id); return `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}">${icon(ic, 22)}<span>${t === 'Planejamento' ? 'Planejar' : t}</span></a>`; }).join('') + `<button data-action="more" class="${BOTTOM.includes(navRoute) ? '' : 'on'}">${icon('more', 22)}<span>Mais</span></button>`;
   $('#eyeBtn').innerHTML = icon(S.settings.hide ? 'eyeOff' : 'eye', 18);
@@ -2197,7 +2221,11 @@ const A = {
       ['newWish', '', '🎯', 'Compra futura', 'Planejar e simular'], ['scheduleNew', '', '🛍️', 'Agendar compra', 'Data, cartão/à vista e lembrete'],
       ['quickInvoice', '', '✅', 'Pagar fatura', 'Registrar pagamento do cartão'], ['importStmt', '', '⤓', 'Importar extrato', 'OFX ou CSV do banco'],
     ];
-    openModal(`<div class="mhead"><h2>Novo lançamento</h2><button class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div><div class="sheet-grid">${opts.map(([a, t, e, l, s]) => `<button data-action="${a}" data-type="${t}"><span style="font-size:22px">${e}</span>${l}<small>${s}</small></button>`).join('')}</div>`);
+    const uso = S.settings.quickUse, chave = o => o[0] + (o[1] ? ':' + o[1] : '');
+    const top = opts.map((o, i) => [o, i]).sort((a, b) => (uso[chave(b[0])] || 0) - (uso[chave(a[0])] || 0) || a[1] - b[1]).slice(0, 4).map(x => x[0]);
+    const resto = opts.filter(o => !top.includes(o));
+    const bt = o => `<button data-action="${o[0]}" data-type="${o[1]}" data-uso="${chave(o)}"><span style="font-size:22px">${o[2]}</span>${o[3]}<small>${o[4]}</small></button>`;
+    openModal(`<div class="mhead"><h2>Novo lançamento</h2><button class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div><div class="sheet-grid top">${top.map(bt).join('')}</div><details class="mais"><summary>Mais opções <small>${resto.length}</small></summary><div class="sheet-grid">${resto.map(bt).join('')}</div></details>`);
   },
   more() {
     const rest = ROUTES.filter(r => !BOTTOM.includes(r[0]));
@@ -2295,8 +2323,18 @@ const A = {
   budgets: () => budgetForm(),
   newCat: () => catForm(), editCat: d => catForm(byId(S.categories, d.id)),
   profile: () => profileForm(),
-  toggleHide() { S.settings.hide = !S.settings.hide; save(); render(); },
-  toggleTheme() { S.settings.theme = S.settings.theme === 'light' ? 'dark' : 'light'; save(); applyTheme(); render(); },
+  toggleHide() {
+    S.settings.hide = !S.settings.hide; save(); render();
+    if (!S.settings.hide && !calmo()) { const v = $('#view'); v.classList.remove('revela'); void v.offsetWidth; v.classList.add('revela'); setTimeout(() => v.classList.remove('revela'), 450); }
+  },
+  toggleTheme(d, el) {
+    const troca = () => { S.settings.theme = S.settings.theme === 'light' ? 'dark' : 'light'; save(); applyTheme(); render(); };
+    if (!temVT() || !el) return troca();
+    const r = el.getBoundingClientRect(), h = document.documentElement;
+    h.style.setProperty('--vx', `${r.left + r.width / 2}px`); h.style.setProperty('--vy', `${r.top + r.height / 2}px`);
+    h.classList.add('tema');
+    transicao(troca, () => h.classList.remove('tema'));
+  },
   setPin: () => pinForm(),
   removePin: () => removePinForm(),
   lockNow: () => lockApp(),
@@ -2587,7 +2625,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
@@ -2598,7 +2636,14 @@ document.addEventListener('click', e => {
   const link = e.target.closest('a[href]');
   if (link && link !== el && el.contains(link)) return;
   const fn = A[el.dataset.action];
-  if (fn) { e.preventDefault(); e.stopPropagation(); fn(el.dataset, el); }
+  if (!fn) return;
+  e.preventDefault(); e.stopPropagation();
+  if (el.matches('.cc[data-to]')) ui.vtCard = el.dataset.to.split('/')[1] || null;
+  const k = el.dataset.uso;
+  if (k && /^[a-zA-Z]{2,20}(:[a-z]{2,12})?$/.test(k)) { S.settings.quickUse[k] = Math.min(9999, (S.settings.quickUse[k] || 0) + 1); save(); }
+  origem = el;
+  try { fn(el.dataset, el); } finally { origem = null; }
+  if (el.matches('.icon-btn, .tb-actions button, [data-pulse]')) pulsar(el);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#modal-root').firstChild) { closeModal(); return; }
@@ -2608,6 +2653,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'fq') { ui.f.q = e.target.value; refreshTxList(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.matches('.seg input, .swatches input')) pulsar(e.target.nextElementSibling);
+  else if (e.target.matches('input[type=checkbox]')) pulsar(e.target);
   const map = { ftype: 'type', fsrc: 'src', fcat: 'cat' };
   if (map[e.target.id]) { ui.f[map[e.target.id]] = e.target.value; refreshTxList(); }
 });
@@ -2626,7 +2673,7 @@ render();
 if (hasPin()) showLock();
 {
   const sp = $('#splash');
-  if (sp) setTimeout(() => { sp.classList.add('done'); setTimeout(() => sp.remove(), 450); }, Math.max(0, 550 - performance.now()));
+  if (sp) requestAnimationFrame(() => { sp.classList.add('done'); setTimeout(() => sp.remove(), 300); });
 }
 setTimeout(() => checkReminders(), 1500);
 setInterval(() => checkReminders(), 30 * 60 * 1000);

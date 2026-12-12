@@ -3,7 +3,7 @@
   --bg:#0a0e0d; --bg2:#0f1513; --card:#131a18; --card2:#1a2421; --line:#23302b;
   --text:#e9f1ed; --muted:#8b9c95; --accent:#2ee59d; --accent-ink:#03130c;
   --pos:#2ee59d; --neg:#ff6b81; --warn:#ffb547; --info:#7aa8ff;
-  --radius:16px; --shadow:0 12px 32px -16px rgba(0,0,0,.6);
+  --radius:16px; --mola:cubic-bezier(.34,1.56,.64,1); --suave:cubic-bezier(.2,.7,.2,1); --shadow:0 12px 32px -16px rgba(0,0,0,.6);
   --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   color-scheme:dark;
 }
@@ -112,7 +112,7 @@ main{min-width:0;padding:0 28px 48px}
 .pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .pill.info{background:color-mix(in srgb,var(--info) 16%,transparent);color:var(--info)}
 .bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden}
-.bar>i{display:block;height:100%;width:0;background:var(--c,var(--accent));border-radius:inherit;transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.bar>i{display:block;height:100%;width:0;background:var(--c,var(--accent));border-radius:inherit;animation:revela .6s var(--suave) both}
 .bar.warn>i{background:var(--warn)} .bar.over>i{background:var(--neg)}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
 .kv span:first-child{color:var(--muted)}
@@ -166,13 +166,13 @@ input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(
 
 /* Modal */
 .modal-back{position:fixed;inset:0;z-index:60;background:rgba(3,8,6,.55);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:grid;place-items:center;padding:16px;animation:fade .18s ease}
-.modal{background:var(--bg2);border:1px solid var(--line);border-radius:22px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);animation:pop .24s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+.modal{background:var(--bg2);border:1px solid var(--line);border-radius:22px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);animation:pop .3s var(--mola);overscroll-behavior:contain}
 .modal.wide{width:min(760px,100%)}
 .mhead{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
 .mhead h2{font-size:19px;font-weight:750}
 .mfoot{grid-column:span 2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
 @keyframes fade{from{opacity:0}}
-@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.94)}}
 @keyframes up{from{transform:translateY(100%)}}
 .sheet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .sheet-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:left;font-weight:600;transition:transform .1s,border-color .15s}
@@ -196,7 +196,7 @@ input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(
 .cc-lbl{font-size:12.5px;opacity:.85;margin-top:auto}
 .cc-val{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .cc-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
-.cc-bar i{display:block;height:100%;background:#fff;border-radius:inherit}
+.cc-bar i{display:block;height:100%;background:#fff;border-radius:inherit;animation:revela .6s var(--suave) .1s both}
 .cc-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.9;flex-wrap:wrap}
 
 /* Pots & wishes */
@@ -294,7 +294,7 @@ table.t td.r,table.t th.r{text-align:right}
 @media print{.sidebar,.bottomnav,.fab,.topbar .tb-actions{display:none}.app{display:block}}
 
 /* ===== v1.1: carregamento, esqueleto, animações, lembretes ===== */
-.splash{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);transition:opacity .4s ease,visibility .4s}
+.splash{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);transition:opacity .25s ease,visibility .25s}
 .splash strong{font-size:24px;font-weight:800;letter-spacing:-.02em}
 .splash img{animation:breathe 1.6s ease-in-out infinite;filter:drop-shadow(0 14px 28px color-mix(in srgb,var(--accent) 35%,transparent))}
 .splash.done{opacity:0;visibility:hidden}
@@ -305,11 +305,11 @@ table.t td.r,table.t th.r{text-align:right}
 .skel{border-radius:var(--radius);border:1px solid var(--line);background:linear-gradient(100deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:300% 100%;animation:shimmer 1.2s linear infinite}
 .skel.h90{height:98px}.skel.h220{height:220px}.skel.h300{height:300px}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-200% 0}}
-.view.enter>*{animation:viewIn .4s cubic-bezier(.2,.7,.2,1) both}
-.view.enter>*:nth-child(2){animation-delay:.05s}.view.enter>*:nth-child(3){animation-delay:.1s}
-.view.enter>*:nth-child(4){animation-delay:.14s}.view.enter>*:nth-child(5){animation-delay:.18s}.view.enter>*:nth-child(n+6){animation-delay:.22s}
-.view.enter .grid>*{animation:viewIn .42s cubic-bezier(.2,.7,.2,1) both}
-.view.enter .grid>*:nth-child(2){animation-delay:.05s}.view.enter .grid>*:nth-child(3){animation-delay:.1s}.view.enter .grid>*:nth-child(n+4){animation-delay:.15s}
+.view.enter>*{animation:viewIn .26s var(--suave) both}
+.view.enter>*:nth-child(2){animation-delay:.03s}.view.enter>*:nth-child(3){animation-delay:.06s}
+.view.enter>*:nth-child(4){animation-delay:.08s}.view.enter>*:nth-child(5){animation-delay:.1s}.view.enter>*:nth-child(n+6){animation-delay:.12s}
+.view.enter .grid>*{animation:viewIn .26s var(--suave) both}
+.view.enter .grid>*:nth-child(2){animation-delay:.03s}.view.enter .grid>*:nth-child(3){animation-delay:.06s}.view.enter .grid>*:nth-child(n+4){animation-delay:.09s}
 .card{transition:border-color .2s,box-shadow .2s,transform .2s}
 .row[data-action]:active{transform:scale(.993)}
 .btn,.icon-btn,.tabs button{transition:transform .12s,background .18s,border-color .18s,color .18s,filter .18s}
@@ -317,7 +317,7 @@ table.t td.r,table.t th.r{text-align:right}
 .modal-back.closing .modal{animation:popOut .2s ease forwards}
 @keyframes fadeOut{to{opacity:0}}
 @keyframes popOut{to{opacity:0;transform:translateY(10px) scale(.98)}}
-.toast{animation:toastIn .28s cubic-bezier(.2,.8,.2,1)}
+.toast{animation:toastIn .3s var(--mola)}
 .toast.out{animation:toastOut .26s ease forwards}
 @keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
@@ -379,3 +379,65 @@ input.file-in::file-selector-button{border:1px solid var(--line);background:var(
 .tabs button small{opacity:.65;font-weight:700;margin-left:2px}
 .goal .bar{margin-top:6px}
 @media (max-width:520px){.imp-row{flex-wrap:wrap}.imp-row select{max-width:none;flex:1}.imp-row .amt{min-width:0}.cmp{grid-template-columns:1fr}.att-grid{grid-template-columns:1fr 1fr}}
+/* v1.3: microinterações */
+/* 4. Mola: passa um pouco do ponto e volta */
+.fab{transition:transform .22s var(--mola)}
+.fab:active{transform:scale(.9);transition-duration:.1s}
+.btn,.icon-btn,.tabs button{transition:transform .2s var(--mola),background .18s,border-color .18s,color .18s,filter .18s}
+.btn:active,.icon-btn:active{transform:scale(.95);transition-duration:.08s}
+.sheet-grid button{transition:transform .2s var(--mola),border-color .15s}
+.swatches span{transition:transform .2s var(--mola)}
+.cc{transition:transform .25s var(--mola)}
+/* 3. Brilho desfocado da cor do ícone */
+.ic,.avatar{box-shadow:0 8px 20px -8px color-mix(in srgb,var(--c) 70%,transparent)}
+[data-theme=light] .ic,[data-theme=light] .avatar{box-shadow:0 8px 18px -10px color-mix(in srgb,var(--c) 55%,transparent)}
+.sidenav a.on .i,.bottomnav .on .i{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--accent) 65%,transparent))}
+.fab{box-shadow:0 14px 30px -10px color-mix(in srgb,var(--accent) 70%,transparent),0 0 24px -6px color-mix(in srgb,var(--accent) 55%,transparent)}
+/* 5. Revelar com máscara */
+@keyframes revela{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes desce{from{clip-path:inset(0 0 100% 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+.revela :is(.val,.amt,.cc-val,.big-num,.kv strong,td){animation:revela .35s var(--suave) both}
+/* 9. Novo lançamento: 4 atalhos (os mais usados) e o resto agrupado */
+.sheet-grid.top{grid-template-columns:1fr 1fr}
+.sheet-grid.top button{padding:16px;min-height:96px}
+details.mais{margin-top:12px}
+details.mais summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px;font-weight:600;color:var(--muted);user-select:none}
+details.mais summary::-webkit-details-marker{display:none}
+details.mais summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s var(--mola)}
+details.mais[open] summary::before{transform:rotate(45deg)}
+details.mais summary small{background:var(--card2);border-radius:99px;padding:1px 8px;font-size:12px}
+details.mais[open] .sheet-grid{margin-top:4px;animation:desce .26s var(--suave)}
+/* 2. Expandir: o elemento tocado cresce até virar o detalhe (View Transitions) */
+.modal-back.pre{display:none}
+.modal-back.vt,.modal-back.vt .modal{animation:none}
+::view-transition-group(abrir){animation-duration:.34s;animation-timing-function:cubic-bezier(.3,1.2,.4,1);overflow:hidden;border-radius:22px}
+::view-transition-old(abrir),::view-transition-new(abrir){height:100%;object-fit:none;object-position:left top;animation-duration:.2s}
+.nav .view{view-transition-name:conteudo}
+html:not(.nav) .cc{view-transition-name:none!important}
+::view-transition-group(conteudo){animation-duration:.26s;animation-timing-function:var(--suave)}
+::view-transition-old(conteudo){animation:.12s ease both vtSai}
+::view-transition-new(conteudo){animation:.24s var(--suave) both vtEntra}
+@keyframes vtSai{to{opacity:0}}
+@keyframes vtEntra{from{opacity:0;transform:translateY(6px)}}
+::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.3,1.15,.4,1)}
+/* 5. Tema: revelação circular a partir do botão */
+.tema *{view-transition-name:none!important}
+.tema::view-transition-old(root){animation:none}
+.tema::view-transition-new(root){animation:.42s cubic-bezier(.4,0,.2,1) both temaCirc}
+@keyframes temaCirc{from{clip-path:circle(0 at var(--vx) var(--vy))}to{clip-path:circle(150vmax at var(--vx) var(--vy))}}
+/* 8. Lei de Fitts: alvos de toque com pelo menos 44 px */
+@media (pointer:coarse){
+  .icon-btn,.mnav .icon-btn{width:44px;height:44px}
+  .btn{min-height:44px}
+  .btn.sm,.link{position:relative}
+  .btn.sm::after,.link::after{content:"";position:absolute;inset:-8px -4px}
+  .tabs button{min-height:40px}
+  .check{min-height:44px}
+  .bottomnav a,.bottomnav button{min-height:52px;justify-content:center}
+}
+/* 7. No celular, a ação principal do formulário fica grande e embaixo, perto do polegar */
+@media (max-width:520px){
+  .mfoot .btn.primary{flex:1 0 100%;order:9;min-height:50px;font-size:16px}
+  .mfoot .grow{display:none}
+}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
