@@ -437,6 +437,9 @@ details.mais[open] .sheet-grid{margin-top:4px;animation:desce .4s var(--suave)}
 .fund:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row .s:has(.fund){white-space:normal;overflow:visible}
 .row .s .fund{display:flex;width:fit-content;max-width:100%;margin-top:4px}
+.fund{min-width:0;max-width:100%}
+.fund .fn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fund .fd{flex:none;white-space:nowrap}
 .fund-opt .s{white-space:normal}
 button.row{width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}
 button.row:last-child{border-bottom:0}

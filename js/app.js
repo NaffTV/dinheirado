@@ -562,7 +562,7 @@ function fundChoices(m) { // receitas do mês da conta, do anterior e do seguint
   for (const mm of ms) for (const o of occurrences(mm)) if (!o.done && o.r.type === 'income') keys.add(`o:${o.r.id}:${mm}`);
   return [...keys].map(k => ({ k, ...fundInfo(k) })).filter(x => x.desc).sort((a, b) => a.date.localeCompare(b.date));
 }
-const fundPill = bk => { const fk = fundOf(bk); return `<button type="button" class="fund${fk ? '' : ' add'}" data-action="fundPick" data-k="${esc(bk)}" aria-label="${fk ? 'Trocar a receita que paga esta conta' : 'Escolher a receita que paga esta conta'}">${fk ? `💰 ${esc(fundLabel(fk))}` : '+ receita'}</button>`; };
+const fundPill = bk => { const fk = fundOf(bk); return `<button type="button" class="fund${fk ? '' : ' add'}" data-action="fundPick" data-k="${esc(bk)}" aria-label="${fk ? 'Trocar a receita que paga esta conta' : 'Escolher a receita que paga esta conta'}">${fk ? (f => `<span aria-hidden="true">💰</span><span class="fn">${esc(f.desc)}</span><span class="fd">· ${fdate(f.date)}</span>`)(fundInfo(fk)) : '+ receita'}</button>`; };
 const fundField = (bk, m) => ({ name: 'fund', type: 'select', label: 'Pago com a receita (opcional)', value: fundOf(bk) || '', options: [{ v: '', l: 'Não vincular' }, ...fundChoices(m).map(x => ({ v: x.k, l: `${x.desc} · ${fdate(x.date)} · ${money(x.amount)}${x.ok ? '' : ' (prevista)'}` }))] });
 function recentPaid(days = 30) {
   const from = addDays(today(), -days), t0 = today(), out = [];
@@ -2710,7 +2710,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
