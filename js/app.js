@@ -293,7 +293,7 @@ async function addAttachments(entity, files) {
   return added;
 }
 
-const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, vtCard: null, histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
+const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, ccRect: null, histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
 
 /* ===================== Lookups ===================== */
 const NOCAT = { name: 'Sem categoria', icon: '•', color: '#94a3b8' };
@@ -609,7 +609,7 @@ function transicao(update, fim = () => {}) {
 }
 function pulsar(el) {
   if (!el?.animate || calmo()) return;
-  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 200, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.34,1.56,.64,1)' });
 }
 function openModal(html, { wide } = {}) {
   const root = $('#modal-root'), de = origem;
@@ -621,19 +621,25 @@ function openModal(html, { wide } = {}) {
   back.addEventListener('mousedown', e => { if (e.target === back) closeModal(); });
   document.body.classList.add('noscroll');
   if (o) expandir(modal, o);
-  setTimeout(() => { if (back.isConnected && !matchMedia('(pointer:coarse)').matches) { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus({ preventScroll: true }); } }, o ? 300 : 60);
+  setTimeout(() => { if (back.isConnected && !matchMedia('(pointer:coarse)').matches) { const f = $('input:not([type=radio]):not([type=checkbox]),select,textarea', back); f && f.focus({ preventScroll: true }); } }, o ? 480 : 60);
   return modal;
 }
 /* FLIP: o próprio modal (um único elemento) sai da posição do item tocado e se abre até o tamanho final */
-function expandir(el, o) {
+function expandir(el, o, cartao = false) {
   const r = el.getBoundingClientRect();
-  if (!r.width || !el.animate) return;
+  if (!r.width || !el.animate || calmo()) return;
   const dx = o.left + o.width / 2 - (r.left + r.width / 2), dy = o.top + o.height / 2 - (r.top + r.height / 2);
+  if (cartao) { // o cartão tocado vira o cartão grande do detalhe
+    el.style.animation = 'none';
+    const k = o.width / r.width;
+    el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
+    return;
+  }
   const t = Math.max(0, (r.height - o.height) / 2), l = Math.max(0, (r.width - o.width) / 2);
   el.animate([
-    { transform: `translate(${dx}px,${dy}px)`, clipPath: `inset(${t}px ${l}px round 16px)`, opacity: 0.7 },
+    { transform: `translate(${dx}px,${dy}px)`, clipPath: `inset(${t}px ${l}px round 16px)`, opacity: 0.6 },
     { transform: 'translate(0,0)', clipPath: 'inset(0px 0px round 0px)', opacity: 1 }
-  ], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
+  ], { duration: 460, easing: 'cubic-bezier(.22,1,.36,1)' });
 }
 function closeModal() {
   const back = $('#modal-root .modal-back');
@@ -641,7 +647,7 @@ function closeModal() {
   if (!back) return;
   if (calmo()) { back.remove(); return; }
   back.classList.add('closing');
-  setTimeout(() => back.remove(), 210);
+  setTimeout(() => back.remove(), 300);
 }
 
 function fieldHTML(f) {
@@ -1539,7 +1545,7 @@ function countUp(root) {
     const c = parseMoney(txt); if (c) targets.push([t, c]);
   }
   if (!targets.length) return;
-  const t0 = performance.now(), dur = 400;
+  const t0 = performance.now(), dur = 750;
   const step = now => {
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     for (const [el, c] of targets) el.textContent = BRL.format(Math.round(c * e) / 100);
@@ -1939,8 +1945,7 @@ function wishBanner() {
 function ccTile(c, big) {
   const used = cardUsed(c), iv = dueInvoice(c), [st] = STATUS[iv.status];
   const pct = c.limit ? used / c.limit * 100 : 0;
-  const vt = ui.vtCard === c.id ? `;view-transition-name:cc-${c.id.replace(/[^a-z0-9_-]/gi, '')}` : '';
-  return `<div class="cc${big ? ' big' : ''}" style="--c:${col(c.color)}${vt}" ${big ? '' : `data-action="nav" data-to="cartao/${c.id}" role="button" tabindex="0"`}>
+  return `<div class="cc${big ? ' big' : ''}" style="--c:${col(c.color)}" ${big ? '' : `data-action="nav" data-to="cartao/${c.id}" role="button" tabindex="0"`}>
     <div class="cc-top"><span>${esc(c.name)}</span><span class="cc-chip"></span></div>
     <div class="cc-lbl">Fatura de ${mshort(iv.key)} · ${st} · vence ${fdate(iv.due)}</div>
     <div class="cc-val">${money(iv.remaining || iv.total)}</div>
@@ -2192,15 +2197,14 @@ function render() {
   document.title = ui.route === 'inicio' ? 'Dinheirado' : `${title} · Dinheirado`;
   const view = $('#view'), changed = ui.lastRoute !== location.hash, first = ui.lastRoute === null;
   ui.lastRoute = location.hash;
-  const paint = (entrada = true) => {
-    view.innerHTML = VIEWS[ui.route]();
-    if (changed) { view.classList.remove('enter'); if (entrada) { void view.offsetWidth; view.classList.add('enter'); } countUp(view); }
-  };
-  if (changed && !first && temVT()) {
-    const h = document.documentElement;
-    h.classList.add('nav');
-    transicao(() => { window.scrollTo(0, 0); paint(false); }, () => h.classList.remove('nav'));
-  } else { if (changed) window.scrollTo(0, 0); paint(); }
+  if (changed) window.scrollTo(0, 0);
+  view.innerHTML = VIEWS[ui.route]();
+  if (changed) {
+    view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
+    if (first) countUp(view); // contagem só na abertura: ao trocar de tela os valores já entram certos
+    const o = ui.ccRect; ui.ccRect = null;
+    if (o && ui.route === 'cartao') { const big = $('.cc.big', view); if (big) expandir(big, o, true); }
+  }
   $('#sidenav').innerHTML = ROUTES.map(([id, t, ic]) => `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}"${navRoute === id ? ' aria-current="page"' : ''}>${icon(ic)}${t}</a>`).join('');
   $('#bottomnav').innerHTML = BOTTOM.map(id => { const [, t, ic] = ROUTES.find(x => x[0] === id); return `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}">${icon(ic, 22)}<span>${t === 'Planejamento' ? 'Planejar' : t}</span></a>`; }).join('') + `<button data-action="more" class="${BOTTOM.includes(navRoute) ? '' : 'on'}">${icon('more', 22)}<span>Mais</span></button>`;
   $('#eyeBtn').innerHTML = icon(S.settings.hide ? 'eyeOff' : 'eye', 18);
@@ -2331,7 +2335,7 @@ const A = {
   profile: () => profileForm(),
   toggleHide() {
     S.settings.hide = !S.settings.hide; save(); render();
-    if (!S.settings.hide && !calmo()) { const v = $('#view'); v.classList.remove('revela'); void v.offsetWidth; v.classList.add('revela'); setTimeout(() => v.classList.remove('revela'), 450); }
+    if (!S.settings.hide && !calmo()) { const v = $('#view'); v.classList.remove('revela'); void v.offsetWidth; v.classList.add('revela'); setTimeout(() => v.classList.remove('revela'), 650); }
   },
   toggleTheme(d, el) {
     const troca = () => { S.settings.theme = S.settings.theme === 'light' ? 'dark' : 'light'; save(); applyTheme(); render(); };
@@ -2631,7 +2635,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
@@ -2644,7 +2648,7 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.action];
   if (!fn) return;
   e.preventDefault(); e.stopPropagation();
-  if (el.matches('.cc[data-to]')) ui.vtCard = el.dataset.to.split('/')[1] || null;
+  if (el.matches('.cc[data-to]')) ui.ccRect = el.getBoundingClientRect();
   const k = el.dataset.uso;
   if (k && /^[a-zA-Z]{2,20}(:[a-z]{2,12})?$/.test(k)) { S.settings.quickUse[k] = Math.min(9999, (S.settings.quickUse[k] || 0) + 1); save(); }
   origem = el;

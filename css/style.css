@@ -3,7 +3,7 @@
   --bg:#0a0e0d; --bg2:#0f1513; --card:#131a18; --card2:#1a2421; --line:#23302b;
   --text:#e9f1ed; --muted:#8b9c95; --accent:#2ee59d; --accent-ink:#03130c;
   --pos:#2ee59d; --neg:#ff6b81; --warn:#ffb547; --info:#7aa8ff;
-  --radius:16px; --mola:cubic-bezier(.34,1.56,.64,1); --suave:cubic-bezier(.2,.7,.2,1); --shadow:0 12px 32px -16px rgba(0,0,0,.6);
+  --radius:16px; --mola:cubic-bezier(.34,1.56,.64,1); --suave:cubic-bezier(.22,1,.36,1); --shadow:0 12px 32px -16px rgba(0,0,0,.6);
   --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   color-scheme:dark;
 }
@@ -16,6 +16,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
+html{scrollbar-gutter:stable}
 body{background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
 body.noscroll{overflow:hidden}
 body.locked .app{visibility:hidden}
@@ -47,7 +48,7 @@ main{min-width:0;padding:0 28px 48px}
 .tb-logo{display:none}
 .tb-actions{display:flex;gap:6px}
 .view.enter{animation:viewIn .28s cubic-bezier(.2,.7,.2,1)}
-@keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 .bottomnav,.fab{display:none}
 
@@ -112,7 +113,7 @@ main{min-width:0;padding:0 28px 48px}
 .pill.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .pill.info{background:color-mix(in srgb,var(--info) 16%,transparent);color:var(--info)}
 .bar{height:8px;border-radius:99px;background:var(--card2);overflow:hidden}
-.bar>i{display:block;height:100%;width:0;background:var(--c,var(--accent));border-radius:inherit;animation:revela .6s var(--suave) both}
+.bar>i{display:block;height:100%;width:0;background:var(--c,var(--accent));border-radius:inherit;animation:revela .9s var(--suave) .15s both}
 .bar.warn>i{background:var(--warn)} .bar.over>i{background:var(--neg)}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
 .kv span:first-child{color:var(--muted)}
@@ -165,8 +166,8 @@ input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(
 .err{grid-column:span 2;color:var(--neg);font-weight:600;font-size:14px}
 
 /* Modal */
-.modal-back{position:fixed;inset:0;z-index:60;background:rgba(3,8,6,.55);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:grid;place-items:center;padding:16px;animation:fade .18s ease}
-.modal{background:var(--bg2);border:1px solid var(--line);border-radius:22px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);animation:pop .3s var(--mola);overscroll-behavior:contain}
+.modal-back{position:fixed;inset:0;z-index:60;background:rgba(3,8,6,.55);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:grid;place-items:center;padding:16px;animation:fade .3s ease}
+.modal{background:var(--bg2);border:1px solid var(--line);border-radius:22px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);animation:pop .42s var(--mola);overscroll-behavior:contain}
 .modal.wide{width:min(760px,100%)}
 .mhead{grid-column:span 2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
 .mhead h2{font-size:19px;font-weight:750}
@@ -196,7 +197,7 @@ input[type=checkbox],input[type=radio]{width:auto;min-height:0;accent-color:var(
 .cc-lbl{font-size:12.5px;opacity:.85;margin-top:auto}
 .cc-val{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .cc-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
-.cc-bar i{display:block;height:100%;background:#fff;border-radius:inherit;animation:revela .6s var(--suave) .1s both}
+.cc-bar i{display:block;height:100%;background:#fff;border-radius:inherit;animation:revela .9s var(--suave) .25s both}
 .cc-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.9;flex-wrap:wrap}
 
 /* Pots & wishes */
@@ -270,7 +271,7 @@ table.t td.r,table.t th.r{text-align:right}
   .fab{display:grid;place-items:center;position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:31;width:56px;height:56px;border-radius:18px;border:0;background:var(--accent);color:var(--accent-ink);font-size:30px;font-weight:400;box-shadow:0 14px 30px -10px color-mix(in srgb,var(--accent) 70%,transparent);cursor:pointer;transition:transform .15s}
   .fab:active{transform:scale(.92)}
   .modal-back{place-items:end center;padding:0}
-  .modal{border-radius:22px 22px 0 0;width:100%;max-height:92vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1)}
+  .modal{border-radius:22px 22px 0 0;width:100%;max-height:92vh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .42s var(--suave)}
   .filters{grid-template-columns:1fr 1fr}
   .filters input{grid-column:span 2}
   .donut-wrap{grid-template-columns:1fr}
@@ -305,20 +306,20 @@ table.t td.r,table.t th.r{text-align:right}
 .skel{border-radius:var(--radius);border:1px solid var(--line);background:linear-gradient(100deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:300% 100%;animation:shimmer 1.2s linear infinite}
 .skel.h90{height:98px}.skel.h220{height:220px}.skel.h300{height:300px}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-200% 0}}
-.view.enter>*{animation:viewIn .26s var(--suave) both}
-.view.enter>*:nth-child(2){animation-delay:.03s}.view.enter>*:nth-child(3){animation-delay:.06s}
-.view.enter>*:nth-child(4){animation-delay:.08s}.view.enter>*:nth-child(5){animation-delay:.1s}.view.enter>*:nth-child(n+6){animation-delay:.12s}
-.view.enter .grid>*{animation:viewIn .26s var(--suave) both}
-.view.enter .grid>*:nth-child(2){animation-delay:.03s}.view.enter .grid>*:nth-child(3){animation-delay:.06s}.view.enter .grid>*:nth-child(n+4){animation-delay:.09s}
+.view.enter>*{animation:viewIn .5s var(--suave) both}
+.view.enter>*:nth-child(2){animation-delay:.06s}.view.enter>*:nth-child(3){animation-delay:.12s}
+.view.enter>*:nth-child(4){animation-delay:.17s}.view.enter>*:nth-child(5){animation-delay:.21s}.view.enter>*:nth-child(n+6){animation-delay:.25s}
+.view.enter .grid>*{animation:viewIn .5s var(--suave) both}
+.view.enter .grid>*:nth-child(2){animation-delay:.06s}.view.enter .grid>*:nth-child(3){animation-delay:.12s}.view.enter .grid>*:nth-child(n+4){animation-delay:.17s}
 .card{transition:border-color .2s,box-shadow .2s,transform .2s}
 .row[data-action]:active{transform:scale(.993)}
 .btn,.icon-btn,.tabs button{transition:transform .12s,background .18s,border-color .18s,color .18s,filter .18s}
-.modal-back.closing{animation:fadeOut .2s ease forwards}
-.modal-back.closing .modal{animation:popOut .2s ease forwards}
+.modal-back.closing{animation:fadeOut .28s ease forwards}
+.modal-back.closing .modal{animation:popOut .28s ease forwards}
 @keyframes fadeOut{to{opacity:0}}
 @keyframes popOut{to{opacity:0;transform:translateY(10px) scale(.98)}}
-.toast{animation:toastIn .3s var(--mola)}
-.toast.out{animation:toastOut .26s ease forwards}
+.toast{animation:toastIn .4s var(--mola)}
+.toast.out{animation:toastOut .3s ease forwards}
 @keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
 .err.shake{animation:shake .35s}
@@ -338,7 +339,7 @@ details.pays summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top
 details.pays[open] summary{margin-bottom:4px}
 .time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;width:42px;flex:none}
 .card-head .tabs button,.sec-head .tabs button{padding:6px 10px;font-size:13px}
-@media (max-width:900px){.modal-back.closing .modal{animation:sheetDown .22s ease forwards}}
+@media (max-width:900px){.modal-back.closing .modal{animation:sheetDown .3s ease-in forwards}}
 @keyframes sheetDown{to{transform:translateY(100%)}}
 @media (max-width:520px){.sec-head{flex-wrap:wrap}.banner .btns{width:100%}}
 @media (prefers-reduced-motion:reduce){.splash{transition:none}}
@@ -381,9 +382,9 @@ input.file-in::file-selector-button{border:1px solid var(--line);background:var(
 @media (max-width:520px){.imp-row{flex-wrap:wrap}.imp-row select{max-width:none;flex:1}.imp-row .amt{min-width:0}.cmp{grid-template-columns:1fr}.att-grid{grid-template-columns:1fr 1fr}}
 /* v1.3: microinterações */
 /* 4. Mola: passa um pouco do ponto e volta */
-.fab{transition:transform .22s var(--mola)}
+.fab{transition:transform .3s var(--mola)}
 .fab:active{transform:scale(.9);transition-duration:.1s}
-.btn,.icon-btn,.tabs button{transition:transform .2s var(--mola),background .18s,border-color .18s,color .18s,filter .18s}
+.btn,.icon-btn,.tabs button{transition:transform .28s var(--mola),background .2s,border-color .2s,color .2s,filter .2s}
 .btn:active,.icon-btn:active{transform:scale(.95);transition-duration:.08s}
 .sheet-grid button{transition:transform .2s var(--mola),border-color .15s}
 .swatches span{transition:transform .2s var(--mola)}
@@ -396,7 +397,7 @@ input.file-in::file-selector-button{border:1px solid var(--line);background:var(
 /* 5. Revelar com máscara */
 @keyframes revela{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes desce{from{clip-path:inset(0 0 100% 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
-.revela :is(.val,.amt,.cc-val,.big-num,.kv strong,td){animation:revela .35s var(--suave) both}
+.revela :is(.val,.amt,.cc-val,.big-num,.kv strong,td){animation:revela .55s var(--suave) both}
 /* 9. Novo lançamento: 4 atalhos (os mais usados) e o resto agrupado */
 .sheet-grid.top{grid-template-columns:1fr 1fr}
 .sheet-grid.top button{padding:16px;min-height:96px}
@@ -406,21 +407,12 @@ details.mais summary::-webkit-details-marker{display:none}
 details.mais summary::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .2s var(--mola)}
 details.mais[open] summary::before{transform:rotate(45deg)}
 details.mais summary small{background:var(--card2);border-radius:99px;padding:1px 8px;font-size:12px}
-details.mais[open] .sheet-grid{margin-top:4px;animation:desce .26s var(--suave)}
-/* 2. Expandir: o modal cresce a partir do item tocado (FLIP no JS); cartão -> detalhe com View Transitions */
+details.mais[open] .sheet-grid{margin-top:4px;animation:desce .4s var(--suave)}
+/* 2. Expandir: o modal e o cartão crescem a partir do item tocado (FLIP no JS) */
 .modal-back.cresce .modal{animation:none}
-.nav .view{view-transition-name:conteudo}
-html:not(.nav) .cc{view-transition-name:none!important}
-::view-transition-group(conteudo){animation-duration:.26s;animation-timing-function:var(--suave)}
-::view-transition-old(conteudo){animation:.12s ease both vtSai}
-::view-transition-new(conteudo){animation:.24s var(--suave) both vtEntra}
-@keyframes vtSai{to{opacity:0}}
-@keyframes vtEntra{from{opacity:0;transform:translateY(6px)}}
-::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.3,1.15,.4,1)}
 /* 5. Tema: revelação circular a partir do botão */
-.tema *{view-transition-name:none!important}
 .tema::view-transition-old(root){animation:none}
-.tema::view-transition-new(root){animation:.42s cubic-bezier(.4,0,.2,1) both temaCirc}
+.tema::view-transition-new(root){animation:.65s cubic-bezier(.4,0,.2,1) both temaCirc}
 @keyframes temaCirc{from{clip-path:circle(0 at var(--vx) var(--vy))}to{clip-path:circle(150vmax at var(--vx) var(--vy))}}
 /* 8. Lei de Fitts: alvos de toque com pelo menos 44 px */
 @media (pointer:coarse){
