@@ -64,6 +64,8 @@ const notifOK = () => 'Notification' in window && Notification.permission === 'g
 /* ===================== Ícones ===================== */
 const I = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  check: '<path d="M4 12.5l5 5L20 6.5"/>',
+  grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
   card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
@@ -113,7 +115,7 @@ const FK_RE = /^(?:t:[\w-]{1,40}|o:[\w-]{1,40}:\d{4}-\d{2})$/;
 
 function blank() {
   return {
-    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '', chequeRate: 0, cardRate: 0, savingGoal: null, quickUse: {} }, funding: {},
+    v: 1, settings: { theme: matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark', hide: false, name: '', pin: null, phone: '', remindDays: 3, notify: false, lastNotified: '', chequeRate: 0, cardRate: 0, savingGoal: null, quickUse: {} }, funding: {}, plan: {},
     accounts: [], cards: [], categories: DEFAULT_CATS.map(([id, name, icon, color, kind]) => ({ id, name, icon, color, kind })),
     tx: [], purchases: [], recurring: [], pots: [], wishes: [], budgets: {}, informal: [], log: [],
   };
@@ -161,6 +163,15 @@ function normalize(d) {
   if (!d.budgets || typeof d.budgets !== 'object' || Array.isArray(d.budgets)) d.budgets = {};
   if (!d.categories.length) d.categories = b.categories;
   { const f = d.funding, o = {}; if (f && typeof f === 'object' && !Array.isArray(f)) for (const [k, v] of Object.entries(f).slice(0, 5000)) if (BK_RE.test(k) && typeof v === 'string' && FK_RE.test(v)) o[k] = v; d.funding = o; }
+  { // plano de pagamentos por mês: o = ordem de prioridade, x = removidas da lista, d = dia escolhido para pagar
+    const p = d.plan, o = {}, ks = a => Array.isArray(a) ? [...new Set(a.filter(k => typeof k === 'string' && BK_RE.test(k)))].slice(0, 1000) : [];
+    if (p && typeof p === 'object' && !Array.isArray(p)) for (const [m, v] of Object.entries(p).slice(-12)) {
+      if (!/^\d{4}-\d{2}$/.test(m) || !v || typeof v !== 'object') continue;
+      const dd = {}; if (v.d && typeof v.d === 'object') for (const [k, x] of Object.entries(v.d).slice(0, 1000)) if (BK_RE.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(x)) dd[k] = x;
+      o[m] = { o: ks(v.o), x: ks(v.x), d: dd };
+    }
+    d.plan = o;
+  }
   d.settings = { ...b.settings, ...(d.settings && typeof d.settings === 'object' ? d.settings : {}) };
   d.settings.remindDays = clamp(int(d.settings.remindDays), 0, 30);
   { const q = d.settings.quickUse, o = {}; if (q && typeof q === 'object') for (const [k, v] of Object.entries(q)) if (/^[a-zA-Z]{2,20}(:[a-z]{2,12})?$/.test(k)) o[k] = clamp(int(v), 0, 9999); d.settings.quickUse = o; }
@@ -297,7 +308,7 @@ async function addAttachments(entity, files) {
   return added;
 }
 
-const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, ccRect: null, upTab: 'vencer', histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
+const ui = { route: 'inicio', arg: null, month: thisMonth(), planMonth: addM(thisMonth(), 1), planTab: 'proximo', cardKey: {}, f: { q: '', type: '', src: '', cat: '' }, lastRoute: null, ccRect: null, upTab: 'vencer', planMode: 'lista', planDay: null, odo: {}, histTab: 'pagas', topPeriod: 'mes', wishF: 'todas' };
 
 /* ===================== Lookups ===================== */
 const NOCAT = { name: 'Sem categoria', icon: '•', color: '#94a3b8' };
@@ -602,6 +613,218 @@ function logAct(kind, text, amount) {
   if (S.log.length > 1500) S.log.length = 1500;
 }
 
+/* ===================== Organizar pagamentos ===================== */
+const planOf = m => (S.plan[m] ||= { o: [], x: [], d: {} });
+const CK = '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
+const contaPadrao = () => (S.accounts.find(a => !SAVING_TYPES.includes(a.type)) || S.accounts[0])?.id || null;
+function planItems() { // contas a pagar até o fim do mês (inclui atrasadas), na ordem de prioridade
+  const m = thisMonth(), t0 = today(), fim = dateIn(m, daysIn(m));
+  const dias = Math.round((new Date(fim + 'T12:00:00') - new Date(t0 + 'T12:00:00')) / 864e5);
+  const P = S.plan[m] || { o: [], x: [], d: {} }, rank = new Map(P.o.map((k, i) => [k, i]));
+  const todos = upcoming(dias).filter(u => u.type !== 'income' && u.key).map(u => {
+    const w = u.type === 'wish' ? byId(S.wishes, u.key.slice(2)) : null;
+    const dia = P.d[u.key] && mkey(P.d[u.key]) === m ? P.d[u.key] : u.date;
+    return { ...u, late: u.date < t0, day: dia < t0 ? t0 : dia, debit: !(w?.schedule?.method === 'cartao') };
+  });
+  const ativos = todos.filter(u => !P.x.includes(u.key)).sort((a, b) => (rank.get(a.key) ?? 1e9) - (rank.get(b.key) ?? 1e9) || a.date.localeCompare(b.date));
+  let bal = availableBalance();
+  for (const u of ativos) { if (u.debit) bal -= u.amount; u.fica = bal; }
+  return { m, ativos, removidos: todos.filter(u => P.x.includes(u.key)), bal: availableBalance(), total: ativos.reduce((s, u) => s + (u.debit ? u.amount : 0), 0) };
+}
+function quickPay(u) { // paga na hora, com a conta padrão da própria conta; devolve a função que desfaz
+  const [k, id, m] = u.key.split(':'), d = today();
+  if (k === 't') { const t = byId(S.tx, id); if (!t || t.paid) return null; const prev = { payDate: t.payDate, accountId: t.accountId }; t.paid = true; t.payDate = d; t.accountId ||= contaPadrao(); return () => { t.paid = false; t.payDate = prev.payDate; t.accountId = prev.accountId; }; }
+  if (k === 'o') { const r = byId(S.recurring, id); if (!r || S.tx.some(x => x.recurringId === id && x.occ === m)) return null; const tx = { id: uid(), type: r.type, desc: r.desc, amount: r.amount, date: dateIn(m, r.day), payDate: d, accountId: r.accountId || contaPadrao(), category: r.category, paid: true, recurringId: r.id, occ: m }; S.tx.push(tx); return () => { S.tx = S.tx.filter(x => x !== tx); }; }
+  if (k === 'i') { const c = card(id); if (!c) return null; const iv = invoice(c, m); if (iv.remaining <= 0) return null; const tx = { id: uid(), type: 'invoice', cardId: c.id, invoiceKey: m, desc: `Fatura ${c.name} (${mshort(m)})`, amount: iv.remaining, date: d, payDate: d, accountId: c.payAccountId || contaPadrao(), paid: true }; S.tx.push(tx); return () => { S.tx = S.tx.filter(x => x !== tx); }; }
+  if (k === 'n') {
+    const i = byId(S.informal, id), left = i ? infLeft(i) : 0; if (!left) return null;
+    const pid = uid(), ac = contaPadrao(); (i.payments ||= []).push({ id: pid, amount: left, date: d, accountId: ac });
+    const tx = ac ? { id: uid(), type: 'expense', desc: `Pago a ${i.person}: ${i.desc}`, amount: left, date: d, payDate: d, accountId: ac, category: 'informal_out', paid: true, informalId: i.id, payId: pid } : null;
+    if (tx) S.tx.push(tx);
+    return () => { i.payments = i.payments.filter(x => x.id !== pid); if (tx) S.tx = S.tx.filter(x => x !== tx); };
+  }
+  return null;
+}
+/* 2. Número que gira: cada dígito é uma fita de 0 a 9 que desliza até o valor novo */
+function odoInner(de, para) {
+  const a = BRL.format(para / 100), b = BRL.format(de / 100);
+  return [...a].map((ch, i) => {
+    if (!/\d/.test(ch)) return `<span class="od-c">${ch}</span>`;
+    const o = b[b.length - a.length + i], from = /\d/.test(o || '') ? +o : +ch;
+    return `<span class="od"><span class="od-r" style="transform:translateY(-${from * 10}%)"${from !== +ch ? ` data-to="${ch}"` : ''}>${'0123456789'.split('').map(x => `<span>${x}</span>`).join('')}</span></span>`;
+  }).join('');
+}
+function odoHTML(nome, v, cls = '') {
+  const de = ui.odo[nome] ?? v; ui.odo[nome] = v;
+  return `<span class="odo ${cls}" id="odo-${nome}" role="img" aria-label="${money(v)}">${S.settings.hide ? money(v) : odoInner(de, v)}</span>`;
+}
+function odoRodar(root) {
+  const els = $$('.od-r[data-to]', root); if (!els.length) return;
+  void root.offsetWidth;
+  requestAnimationFrame(() => els.forEach((e, i) => { e.style.transitionDelay = `${(els.length - i) * 35}ms`; e.style.transform = `translateY(-${e.dataset.to * 10}%)`; e.removeAttribute('data-to'); }));
+}
+function odoSet(nome, v) {
+  const el = $('#odo-' + nome); const de = ui.odo[nome] ?? v; ui.odo[nome] = v;
+  if (!el) return;
+  el.setAttribute('aria-label', money(v));
+  if (S.settings.hide) { el.textContent = money(v); return; }
+  el.innerHTML = odoInner(de, v); odoRodar(el);
+}
+const plRowEl = key => $$('#view .pl-row').find(r => r.dataset.k === key);
+function colapsar(row, fim) { // a linha encolhe até sumir e a lista sobe
+  if (!row || calmo() || !row.animate) return fim();
+  const h = row.offsetHeight, mb = getComputedStyle(row).marginBottom;
+  row.classList.add('saindo');
+  row.animate([{ height: h + 'px', marginBottom: mb, opacity: 1 }, { height: '0px', marginBottom: '0px', opacity: 0 }], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = fim;
+}
+function planPagar(key, { swipe } = {}) {
+  const u = planItems().ativos.find(x => x.key === key); if (!u) return render();
+  const row = plRowEl(key);
+  if (u.type === 'wish') { render(); return A.wishDue({ id: u.key.slice(2) }); }
+  if (!S.accounts.length) { render(); return needAccount(); }
+  const undo = quickPay(u);
+  if (!undo) { render(); return toast('Não foi possível pagar por aqui. Abra a conta para pagar.', 'err'); }
+  logAct('pay', `Pago: ${u.desc}`, u.amount); const logId = S.log[0].id;
+  save();
+  odoSet('bal', availableBalance()); // o saldo gira na hora; o "depois de tudo" não muda
+  // 8. Certinho que se desenha, depois a linha some
+  if (row) { row.classList.add(swipe ? 'pago' : 'pagando'); setTimeout(() => colapsar(row, render), calmo() ? 0 : 700); } else render();
+  toast(`Pago: ${u.desc}`, '', { label: 'Desfazer', fn: () => { undo(); S.log = S.log.filter(l => l.id !== logId); save(); render(); toast('Pagamento desfeito'); } });
+}
+function planRemover(key) {
+  const m = thisMonth(), P = planOf(m); if (P.x.includes(key)) return;
+  const u = planItems().ativos.find(x => x.key === key);
+  P.x.push(key); save();
+  const r = planItems(); odoSet('after', r.bal - r.total);
+  colapsar(plRowEl(key), render);
+  toast(`Removida da lista: ${u?.desc || 'conta'}`, '', { label: 'Desfazer', fn: () => { P.x = P.x.filter(k => k !== key); save(); render(); } });
+}
+function planReordenar(keys) { // grava a nova ordem; no modo por dia só a ordem daquele dia muda
+  const m = thisMonth(), P = planOf(m), atual = planItems().ativos.map(u => u.key), set = new Set(keys);
+  const pos = atual.map((k, i) => set.has(k) ? i : -1).filter(i => i >= 0);
+  pos.forEach((p, j) => { atual[p] = keys[j]; });
+  P.o = atual; save();
+}
+/* 4. Arrastar que levanta: segure a alça, a linha sobe e as outras abrem espaço */
+function plArrastar(e, row) {
+  const list = row.parentElement, rows = $$(':scope > .pl-row', list), i0 = rows.indexOf(row);
+  if (rows.length < 2) return;
+  e.preventDefault();
+  const grip = e.target.closest('.pl-grip'), sy0 = scrollY, y0 = e.clientY;
+  const box = rows.map(r => r.getBoundingClientRect()), mids = box.map(b => b.top + b.height / 2);
+  const h = box[i0].height + parseFloat(getComputedStyle(row).marginBottom);
+  let alvo = i0, yAt = e.clientY, loop = 0;
+  grip.setPointerCapture(e.pointerId);
+  row.classList.add('levantado'); list.classList.add('arrastando'); navigator.vibrate?.(10);
+  const passo = () => {
+    const dy = yAt - y0 + (scrollY - sy0);
+    row.style.transform = `translateY(${dy}px)`;
+    const c = mids[i0] + dy - (scrollY - sy0) + (scrollY - sy0);
+    let t = i0; while (t < rows.length - 1 && c > mids[t + 1]) t++; while (t > 0 && c < mids[t - 1]) t--;
+    if (t !== alvo) { alvo = t; navigator.vibrate?.(5); rows.forEach((r, j) => { if (j === i0) return; const s = j > i0 && j <= t ? -h : j < i0 && j >= t ? h : 0; r.style.transform = s ? `translateY(${s}px)` : ''; }); }
+    const z = 90; if (yAt < z) scrollBy(0, -8); else if (yAt > innerHeight - z - 60) scrollBy(0, 8);
+    loop = requestAnimationFrame(passo);
+  };
+  const mover = ev => { yAt = ev.clientY; };
+  const soltar = () => {
+    cancelAnimationFrame(loop); grip.removeEventListener('pointermove', mover); grip.removeEventListener('pointerup', soltar); grip.removeEventListener('pointercancel', soltar);
+    const fimY = alvo > i0 ? box[alvo].bottom - box[i0].bottom : alvo < i0 ? box[alvo].top - box[i0].top : 0;
+    row.style.transition = 'transform .26s cubic-bezier(.22,1,.36,1)'; row.style.transform = `translateY(${fimY - (scrollY - sy0) + (scrollY - sy0)}px)`;
+    row.classList.remove('levantado');
+    setTimeout(() => {
+      if (alvo !== i0) { const keys = rows.map(r => r.dataset.k); keys.splice(alvo, 0, keys.splice(i0, 1)[0]); planReordenar(keys); }
+      list.classList.remove('arrastando'); render();
+      const g = plRowEl(row.dataset.k)?.querySelector('.pl-grip'); if (g && e.pointerType !== 'touch') g.focus({ preventScroll: true });
+    }, calmo() ? 0 : 270);
+  };
+  grip.addEventListener('pointermove', mover); grip.addEventListener('pointerup', soltar); grip.addEventListener('pointercancel', soltar);
+  loop = requestAnimationFrame(passo);
+}
+/* 7. Arrastar pro lado: → paga, ← remove da lista */
+function plDeslizar(e, row) {
+  const card = $('.pl-card', row), x0 = e.clientX, y0 = e.clientY, w = row.offsetWidth, lim = Math.min(130, w * .34);
+  let dx = 0, ativo = false;
+  const mover = ev => {
+    const mx = ev.clientX - x0, my = ev.clientY - y0;
+    if (!ativo) {
+      if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) return fim();
+      if (Math.abs(mx) < 10) return;
+      ativo = true; row.setPointerCapture?.(ev.pointerId); row.classList.add('deslizando');
+    }
+    dx = mx;
+    const a = Math.abs(dx), r = a > lim ? lim + (a - lim) * .35 : a;
+    card.style.transform = `translateX(${Math.sign(dx) * r}px)`;
+    row.dataset.lado = dx > 0 ? 'pay' : 'del';
+    row.style.setProperty('--prog', Math.min(1, a / lim).toFixed(2));
+    const armado = a >= lim; if (armado !== row.classList.contains('armado')) { row.classList.toggle('armado', armado); if (armado) navigator.vibrate?.(8); }
+  };
+  const fim = () => {
+    removeEventListener('pointermove', mover); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim);
+    if (!ativo) return;
+    const bloq = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    row.addEventListener('click', bloq, true); setTimeout(() => row.removeEventListener('click', bloq, true), 350);
+    if (Math.abs(dx) >= lim) {
+      const lado = dx > 0 ? 1 : -1, acao = lado > 0 ? 'pay' : 'del';
+      card.style.transition = 'transform .28s cubic-bezier(.4,0,.2,1)'; card.style.transform = `translateX(${lado * w * 1.05}px)`;
+      setTimeout(() => acao === 'pay' ? planPagar(row.dataset.k, { swipe: true }) : planRemover(row.dataset.k), calmo() ? 0 : 260);
+    } else {
+      card.style.transition = 'transform .42s cubic-bezier(.34,1.56,.64,1)'; card.style.transform = '';
+      setTimeout(() => { row.classList.remove('deslizando', 'armado'); card.style.transition = ''; }, 420);
+    }
+  };
+  addEventListener('pointermove', mover); addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+}
+/* 9. Carrossel com profundidade: os dias giram em 3D; o do centro é o escolhido */
+function plCarrossel(car) {
+  const cards = $$('.pl-day', car); if (!cards.length) return;
+  const pintar = () => {
+    const cx = car.scrollLeft + car.clientWidth / 2;
+    for (const c of cards) {
+      const d = (c.offsetLeft + c.offsetWidth / 2 - cx) / (c.offsetWidth + 12), a = Math.min(Math.abs(d), 2.4);
+      c.style.transform = `perspective(700px) rotateY(${clamp(-d * 34, -62, 62)}deg) scale(${(1 - a * .14).toFixed(3)})`;
+      c.style.opacity = (1 - a * .3).toFixed(2); c.style.zIndex = String(10 - Math.round(a * 3));
+    }
+  };
+  const sel = $('.pl-day.on', car) || cards[0];
+  car.scrollLeft = sel.offsetLeft + sel.offsetWidth / 2 - car.clientWidth / 2;
+  pintar();
+  let raf = 0, t = 0;
+  const escolher = () => {
+    const cx = car.scrollLeft + car.clientWidth / 2;
+    let best = cards[0]; for (const c of cards) if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - cx) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - cx)) best = c;
+    if (best.dataset.day !== ui.planDay) { ui.planDay = best.dataset.day; render(); }
+  };
+  car.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; pintar(); }); clearTimeout(t); t = setTimeout(escolher, 160); }, { passive: true });
+}
+function initPlan(view) {
+  odoRodar(view);
+  for (const l of $$('.pl-list', view)) l.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const row = e.target.closest('.pl-row'); if (!row || row.classList.contains('saindo')) return;
+    if (e.target.closest('.pl-grip')) return plArrastar(e, row);
+    if (e.target.closest('.pl-pay')) return;
+    plDeslizar(e, row);
+  });
+  const car = $('#plCar', view); if (car) plCarrossel(car);
+}
+const plRow = (u, i) => `<div class="pl-row" data-k="${esc(u.key)}">
+  <div class="pl-bg" aria-hidden="true"><span class="pay">${CK} Pagar</span><span class="del">Remover ${icon('trash', 18)}</span></div>
+  <div class="pl-card${u.debit && u.fica < 0 ? ' falta' : ''}">
+    <button type="button" class="pl-grip" aria-label="Mudar a prioridade de ${esc(u.desc)} (arraste ou use as setas)">${icon('grip', 18)}</button>
+    <span class="pl-n">${i + 1}</span>
+    <div class="grow pl-info" data-action="planMenu" data-k="${esc(u.key)}" role="button" tabindex="0"><div class="t">${esc(u.desc)}</div><div class="s">${u.late ? '<span class="neg">Atrasada · </span>' : ''}vence ${fdate(u.date)}${ui.planMode === 'dia' ? '' : ` · pagar ${u.day === today() ? 'hoje' : 'em ' + fdate(u.day)}`}</div></div>
+    <div class="pl-r"><div class="amt">${signed(u.amount, '-')}</div><div class="pl-fica${u.debit && u.fica < 0 ? ' neg' : ''}">${u.debit ? (u.fica < 0 ? 'falta ' + money(-u.fica) : 'fica ' + money(u.fica)) : 'no cartão'}</div></div>
+    <button type="button" class="pl-pay" data-action="planPay" data-k="${esc(u.key)}" aria-label="Pagar ${esc(u.desc)}">${CK}</button>
+  </div></div>`;
+function planDias(ativos) {
+  const dias = [...new Set(ativos.map(u => u.day))].sort();
+  const sel = dias.includes(ui.planDay) ? ui.planDay : dias[0]; ui.planDay = sel;
+  const doDia = ativos.filter(u => u.day === sel), soma = doDia.reduce((s, u) => s + u.amount, 0);
+  return `<div class="pl-car" id="plCar" role="tablist" aria-label="Dias com contas">${dias.map(d => { const its = ativos.filter(u => u.day === d); return `<button type="button" role="tab" aria-selected="${d === sel}" class="pl-day${d === sel ? ' on' : ''}" data-action="planDaySel" data-day="${d}"><small>${d === today() ? 'Hoje' : WEEK[new Date(d + 'T12:00:00').getDay()].slice(0, 3)}</small><b>${+d.slice(8)}</b><span>${its.length} conta(s)</span><strong>${money(its.reduce((s, u) => s + u.amount, 0))}</strong>${its.some(u => u.late) ? '<i class="pl-late">atrasada</i>' : ''}</button>`; }).join('')}</div>
+  <div class="sec-head"><h2>${sel === today() ? 'Hoje' : dayLabel(sel)}</h2><span class="muted">${doDia.length} conta(s) · ${money(soma)}</span></div>
+  <div class="pl-list">${doDia.map(u => plRow(u, ativos.indexOf(u))).join('')}</div>`;
+}
+
 /* ===================== Componentes ===================== */
 const kpi = (lbl, val, sub = '', cls = '') => `<div class="card kpi ${cls}"><div class="lbl">${lbl}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
 const progress = (pct, color, extra = '') => `<div class="bar ${extra}"><i style="width:${clamp(pct || 0, 0, 100).toFixed(1)}%;${color ? `--c:${col(color)}` : ''}"></i></div>`;
@@ -779,10 +1002,13 @@ function confirmBox(msg, onYes, yes = 'Excluir', danger = true) {
   const m = openModal(`<div class="mhead"><h2>Confirmar</h2></div><p>${esc(msg)}</p><div class="mfoot"><span class="grow"></span><button class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn ${danger ? 'danger' : 'primary'}" data-yes>${esc(yes)}</button></div>`);
   $('[data-yes]', m).addEventListener('click', () => { closeModal(); onYes(); });
 }
-function toast(msg, kind = '') {
+function toast(msg, kind = '', acao) {
   const el = document.createElement('div'); el.className = 'toast ' + kind; el.textContent = msg;
+  let t = 0;
+  const sair = () => { clearTimeout(t); if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  if (acao) { $$('#toast-root .toast.acao').forEach(o => o._sair?.()); el.classList.add('acao'); el._sair = sair; const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = acao.label; b.addEventListener('click', () => { sair(); acao.fn(); }); el.append(b); }
   $('#toast-root').appendChild(el);
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, kind === 'err' ? 4200 : 2400);
+  t = setTimeout(sair, acao ? 6000 : kind === 'err' ? 4200 : 2400);
 }
 function needAccount() {
   confirmBox('Você ainda não tem nenhuma conta. Crie uma conta (ex.: conta corrente ou carteira) para registrar movimentações.', () => accountForm(), 'Criar conta', false);
@@ -1702,7 +1928,7 @@ const VIEWS = {
       <div class="card">
         <div class="card-head up-head"><h3>${aba === 'pagas' ? 'Pagas (30 dias)' : 'Próximos vencimentos (30 dias)'}</h3><div class="tabs" role="tablist"><button role="tab" aria-selected="${aba === 'vencer'}" class="${aba === 'vencer' ? 'on' : ''}" data-action="upTab" data-t="vencer">A vencer</button><button role="tab" aria-selected="${aba === 'pagas'}" class="${aba === 'pagas' ? 'on' : ''}" data-action="upTab" data-t="pagas">Pagas <small>${pagas.length}</small></button></div></div>
         ${aba === 'vencer'
-          ? (up.length ? `<div class="list">${up.map(u => { const inc = u.type === 'income', cob = inc ? fundUse(u.key) : null; return row({ ic: u.type === 'invoice' ? '💳' : inc ? '💰' : u.type === 'wish' ? '🛍️' : '🧾', color: inc ? '#22c55e' : u.date < today() ? '#ef4444' : '#f59e0b', title: esc(u.desc), sub: `${u.date < today() ? '<span class="neg">Atrasado · </span>' : ''}${dayLabel(u.date)}${inc ? (cob.n ? ` · cobre ${cob.n} conta(s) · ${money(cob.v)}` : '') : fundPill(u.key)}`, amt: signed(u.amount, inc ? '+' : '-'), tone: inc ? 'pos' : '', act: u.act }); }).join('')}</div>` : empty('✅', 'Nada vencendo', 'Nenhuma conta pendente nos próximos 30 dias.'))
+          ? (up.length ? `<div class="list">${up.map(u => { const inc = u.type === 'income', cob = inc ? fundUse(u.key) : null; return row({ ic: u.type === 'invoice' ? '💳' : inc ? '💰' : u.type === 'wish' ? '🛍️' : '🧾', color: inc ? '#22c55e' : u.date < today() ? '#ef4444' : '#f59e0b', title: esc(u.desc), sub: `${u.date < today() ? '<span class="neg">Atrasado · </span>' : ''}${dayLabel(u.date)}${inc ? (cob.n ? ` · cobre ${cob.n} conta(s) · ${money(cob.v)}` : '') : fundPill(u.key)}`, amt: signed(u.amount, inc ? '+' : '-'), tone: inc ? 'pos' : '', act: u.act }); }).join('')}</div>` : empty('✅', 'Nada vencendo', 'Nenhuma conta pendente nos próximos 30 dias.')) + '<button class="link" data-action="nav" data-to="pagamentos" style="margin-top:10px">Organizar pagamentos do mês</button>'
           : (pagas.length ? `<div class="list">${pagas.slice(0, 7).map(u => row({ ic: u.type === 'invoice' ? '💳' : '✅', color: '#22c55e', title: esc(u.desc), sub: `Pago ${u.pd === today() ? 'hoje' : u.pd === addDays(today(), -1) ? 'ontem' : 'em ' + fdateFull(u.pd)}${fundPill(u.key)}`, amt: signed(u.amount, '-'), act: u.act })).join('')}</div>${pagas.length > 7 ? `<button class="link" data-action="nav" data-to="historico" style="margin-top:8px">Ver todas no histórico (${pagas.length})</button>` : ''}` : empty('🧾', 'Nenhuma conta paga', 'As contas pagas nos últimos 30 dias aparecem aqui.'))}
       </div>
       <div class="card">
@@ -1740,6 +1966,24 @@ const VIEWS = {
       <select id="fcat" aria-label="Categoria"><option value="">Todas as categorias</option>${S.categories.map(c => `<option value="${c.id}"${ui.f.cat === c.id ? ' selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select>
     </div>
     <div class="card" id="txlist">${txListHTML()}</div>`;
+  },
+
+  pagamentos() {
+    if (!S.accounts.length) return `<div class="card">${empty('🗂️', 'Crie uma conta primeiro', 'O saldo das suas contas é o ponto de partida para organizar os pagamentos.', '<button class="btn primary" data-action="newAccount">Criar conta</button>')}</div>`;
+    const { m, ativos, removidos, bal, total } = planItems(), after = bal - total, modo = ui.planMode === 'dia' ? 'dia' : 'lista';
+    const pagos = recentPaid(+today().slice(8)).filter(p => mkey(p.pd) === m), pagoV = pagos.reduce((s, p) => s + p.amount, 0);
+    const remV = removidos.reduce((s, u) => s + u.amount, 0);
+    return `
+    <div class="card plan-top">
+      <div class="plan-l">Saldo agora</div>
+      ${odoHTML('bal', bal, 'plan-bal' + (bal < 0 ? ' neg' : ''))}
+      <div class="plan-meta"><span>A pagar até ${daysIn(m)}/${m.slice(5)}: <b>${money(total)}</b> · ${ativos.length} conta(s)</span><span>Depois de tudo: ${odoHTML('after', after, 'plan-after ' + (after < 0 ? 'neg' : 'pos'))}</span></div>
+      ${progress(pagoV + total ? pagoV / (pagoV + total) * 100 : 0)}
+      <div class="plan-prog">Pago em ${MONTHS[+m.slice(5) - 1]}: <b>${money(pagoV)}</b> · ${pagos.length} conta(s)</div>
+    </div>
+    <div class="toolbar plan-bar"><div class="tabs" role="tablist"><button role="tab" aria-selected="${modo === 'lista'}" class="${modo === 'lista' ? 'on' : ''}" data-action="planMode" data-m="lista">Prioridade</button><button role="tab" aria-selected="${modo === 'dia'}" class="${modo === 'dia' ? 'on' : ''}" data-action="planMode" data-m="dia">Por dia</button></div>${ativos.length ? '<span class="muted plan-dica">Segure ⠿ e arraste para priorizar · deslize para a direita para pagar e para a esquerda para remover</span>' : ''}</div>
+    ${!ativos.length ? `<div class="card">${empty('🎉', 'Nada para pagar este mês', removidos.length ? 'As contas que você removeu estão logo abaixo.' : 'Nenhuma conta pendente até o fim do mês.')}</div>` : modo === 'dia' ? planDias(ativos) : `<div class="pl-list">${ativos.map(plRow).join('')}</div>`}
+    ${removidos.length ? `<details class="card pl-rem"><summary>Removidas da lista <small>${removidos.length}</small><span class="grow"></span><span class="muted">${money(remV)}</span></summary><p class="muted" style="font-size:12.5px;margin:0 0 6px">Continuam pendentes no app: só saíram deste planejamento.</p><div class="list">${removidos.map(u => row({ ic: '⏸️', color: '#94a3b8', title: esc(u.desc), sub: `vence ${fdateFull(u.date)}`, amt: signed(u.amount, '-'), extra: `<button class="btn sm" data-action="planBack" data-k="${esc(u.key)}">Voltar</button>` })).join('')}</div></details>` : ''}`;
   },
 
   cartoes() {
@@ -2239,11 +2483,11 @@ function planProjection() {
 
 /* ===================== Render / navegação ===================== */
 const ROUTES = [
-  ['inicio', 'Início', 'home'], ['lancamentos', 'Lançamentos', 'list'], ['cartoes', 'Cartões', 'card'], ['planejamento', 'Planejamento', 'target'],
+  ['inicio', 'Início', 'home'], ['pagamentos', 'Organizar pagamentos', 'check'], ['lancamentos', 'Lançamentos', 'list'], ['cartoes', 'Cartões', 'card'], ['planejamento', 'Planejamento', 'target'],
   ['guardado', 'Guardado', 'piggy'], ['fixas', 'Fixas e parcelas', 'repeat'], ['informais', 'Informais', 'users'], ['orcamentos', 'Orçamentos', 'pie'],
   ['contas', 'Contas', 'wallet'], ['historico', 'Histórico', 'clock'], ['relatorios', 'Relatórios', 'chart'], ['ajustes', 'Ajustes', 'gear'],
 ];
-const BOTTOM = ['inicio', 'lancamentos', 'cartoes', 'planejamento'];
+const BOTTOM = ['inicio', 'pagamentos', 'lancamentos', 'cartoes'];
 function render() {
   const [r, arg] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
   ui.route = VIEWS[r] ? r : 'inicio'; ui.arg = arg ? decodeURIComponent(arg) : null;
@@ -2256,6 +2500,7 @@ function render() {
   ui.lastRoute = location.hash;
   if (changed) window.scrollTo(0, 0);
   view.innerHTML = VIEWS[ui.route]();
+  if (ui.route === 'pagamentos') initPlan(view);
   if (changed) {
     view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
     if (first) countUp(view); // contagem só na abertura: ao trocar de tela os valores já entram certos
@@ -2263,7 +2508,7 @@ function render() {
     if (o && ui.route === 'cartao') { const big = $('.cc.big', view); if (big) expandir(big, o, true); }
   }
   $('#sidenav').innerHTML = ROUTES.map(([id, t, ic]) => `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}"${navRoute === id ? ' aria-current="page"' : ''}>${icon(ic)}${t}</a>`).join('');
-  $('#bottomnav').innerHTML = BOTTOM.map(id => { const [, t, ic] = ROUTES.find(x => x[0] === id); return `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}">${icon(ic, 22)}<span>${t === 'Planejamento' ? 'Planejar' : t}</span></a>`; }).join('') + `<button data-action="more" class="${BOTTOM.includes(navRoute) ? '' : 'on'}">${icon('more', 22)}<span>Mais</span></button>`;
+  $('#bottomnav').innerHTML = BOTTOM.map(id => { const [, t, ic] = ROUTES.find(x => x[0] === id); return `<a href="#/${id}" class="${navRoute === id ? 'on' : ''}">${icon(ic, 22)}<span>${t === 'Planejamento' ? 'Planejar' : t === 'Organizar pagamentos' ? 'Pagar' : t}</span></a>`; }).join('') + `<button data-action="more" class="${BOTTOM.includes(navRoute) ? '' : 'on'}">${icon('more', 22)}<span>Mais</span></button>`;
   $('#eyeBtn').innerHTML = icon(S.settings.hide ? 'eyeOff' : 'eye', 18);
   $('#eyeBtn').setAttribute('aria-label', S.settings.hide ? 'Mostrar valores' : 'Ocultar valores');
   $('#themeBtn').innerHTML = icon(S.settings.theme === 'light' ? 'moon' : 'sun', 18);
@@ -2390,6 +2635,44 @@ const A = {
   budgets: () => budgetForm(),
   newCat: () => catForm(), editCat: d => catForm(byId(S.categories, d.id)),
   profile: () => profileForm(),
+  planMode: d => { ui.planMode = d.m === 'dia' ? 'dia' : 'lista'; render(); },
+  planDaySel(d, el) {
+    const car = el.closest('.pl-car');
+    if (!car || Math.abs(el.offsetLeft + el.offsetWidth / 2 - (car.scrollLeft + car.clientWidth / 2)) < 12) { ui.planDay = d.day; render(); return; }
+    car.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - car.clientWidth / 2, behavior: calmo() ? 'auto' : 'smooth' });
+  },
+  planPay(d, el) { if (!BK_RE.test(d.k)) return; if ($('#modal-root .modal-back')) closeModal(); el?.closest?.('.pl-row')?.querySelector('.pl-pay')?.blur(); planPagar(d.k); },
+  planDel: d => { if (!BK_RE.test(d.k)) return; closeModal(); planRemover(d.k); },
+  planBack: d => { const P = planOf(thisMonth()); P.x = P.x.filter(k => k !== d.k); save(); render(); toast('De volta à lista ✓'); },
+  planMenu(d) {
+    const u = planItems().ativos.find(x => x.key === d.k); if (!u) return;
+    const abrir = u.act.replace('data-action=', 'data-action="planOpen" data-orig=');
+    openModal(`<div class="mhead"><h2>${esc(u.desc)}</h2><button class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div>
+      <div class="preview" style="display:block">${signed(u.amount, '-')} · vence ${fdateFull(u.date)}${u.late ? ' · <span class="neg">atrasada</span>' : ''}${u.debit ? ` · depois dela ${u.fica < 0 ? 'faltam' : 'ficam'} <b>${money(Math.abs(u.fica))}</b>` : ''}</div>
+      <div class="sheet-grid">
+        <button data-action="planPay" data-k="${esc(u.key)}"><span style="font-size:22px">✅</span>Pagar agora<small>Debita do saldo hoje</small></button>
+        <button data-action="planDayEdit" data-k="${esc(u.key)}"><span style="font-size:22px">📅</span>Pagar em outro dia<small>Hoje: ${u.day === today() ? 'hoje' : fdateFull(u.day)}</small></button>
+        <button ${abrir}><span style="font-size:22px">🧾</span>Pagar com detalhes<small>Escolher conta, data e receita</small></button>
+        <button data-action="planDel" data-k="${esc(u.key)}"><span style="font-size:22px">⏸️</span>Remover da lista<small>Não vou pagar este mês</small></button>
+      </div>`);
+  },
+  planOpen(d) { const fn = A[d.orig]; if (!fn || d.orig === 'planOpen') return; closeModal(); fn(d); },
+  planDayEdit(d) {
+    const u = planItems().ativos.find(x => x.key === d.k); if (!u) return;
+    const m = thisMonth(), P = planOf(m);
+    openForm({
+      title: 'Pagar em qual dia?', intro: `<div class="preview"><b>${esc(u.desc)}</b> · ${money(u.amount)} · vence ${fdateFull(u.date)}</div>`,
+      fields: [{ name: 'day', type: 'date', label: 'Dia do pagamento', value: u.day, required: true }],
+      extraBtns: P.d[u.key] ? `<button type="button" class="btn ghost" data-action="planDayReset" data-k="${esc(u.key)}">Usar o vencimento</button>` : '',
+      onSubmit(v) {
+        if (v.day < today()) return 'Escolha hoje ou um dia mais à frente.';
+        if (mkey(v.day) !== m) return `Escolha um dia de ${MONTHS[+m.slice(5) - 1]}.`;
+        P.d[u.key] = v.day; ui.planDay = v.day;
+        return { msg: `Vai pagar ${v.day === today() ? 'hoje' : 'em ' + fdateFull(v.day)} ✓` };
+      },
+    });
+  },
+  planDayReset: d => { delete planOf(thisMonth()).d[d.k]; save(); closeModal(); render(); },
   upTab: d => { ui.upTab = d.t === 'pagas' ? 'pagas' : 'vencer'; render(); },
   fundPick(d) {
     const b = billInfo(d.k); if (!b) return;
@@ -2710,7 +2993,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.5.0';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
@@ -2733,6 +3016,13 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#modal-root').firstChild) { closeModal(); return; }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-action][tabindex]')) { e.preventDefault(); e.target.click(); }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.pl-grip')) {
+    e.preventDefault();
+    const row = e.target.closest('.pl-row'), keys = $$(':scope > .pl-row', row.parentElement).map(r => r.dataset.k), i = keys.indexOf(row.dataset.k), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+    if (j < 0 || j >= keys.length) return;
+    keys.splice(j, 0, keys.splice(i, 1)[0]); planReordenar(keys); render();
+    plRowEl(row.dataset.k)?.querySelector('.pl-grip')?.focus();
+  }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'fq') { ui.f.q = e.target.value; refreshTxList(); }
