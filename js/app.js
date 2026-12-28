@@ -1010,6 +1010,7 @@ function toast(msg, kind = '', acao) {
   if (acao) { $$('#toast-root .toast.acao').forEach(o => o._sair?.()); el.classList.add('acao'); el._sair = sair; const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-btn'; b.textContent = acao.label; b.addEventListener('click', () => { sair(); acao.fn(); }); el.append(b); }
   $('#toast-root').appendChild(el);
   t = setTimeout(sair, acao ? 6000 : kind === 'err' ? 4200 : 2400);
+  return sair;
 }
 function needAccount() {
   confirmBox('Você ainda não tem nenhuma conta. Crie uma conta (ex.: conta corrente ou carteira) para registrar movimentações.', () => accountForm(), 'Criar conta', false);
@@ -1951,7 +1952,7 @@ const VIEWS = {
     const srcOpts = [`<option value="">Todas as contas e cartões</option>`, ...S.accounts.map(a => `<option value="a:${a.id}"${ui.f.src === 'a:' + a.id ? ' selected' : ''}>${esc(a.name)}</option>`), ...S.cards.map(c => `<option value="c:${c.id}"${ui.f.src === 'c:' + c.id ? ' selected' : ''}>💳 ${esc(c.name)}</option>`)].join('');
     const types = [['', 'Todos os tipos'], ['expense', 'Despesas'], ['income', 'Receitas'], ['card', 'Compras no cartão'], ['transfer', 'Transferências'], ['invoice', 'Pagamentos de fatura'], ['pot', 'Guardado / retirado'], ['adjust', 'Ajustes de saldo'], ['pending', 'Pendentes']];
     return `
-    <div class="toolbar">${monthNav(m)}<div class="btns"><button class="btn" data-action="newTx" data-type="income">${icon('up', 16)} Receita</button><button class="btn" data-action="newTx" data-type="expense">${icon('down', 16)} Despesa</button><button class="btn hide-sm" data-action="newTx" data-type="transfer">${icon('swap', 16)} Transferir</button><button class="btn" data-action="newPurchase">${icon('card', 16)} Cartão</button><button class="btn ghost" data-action="capture" title="Colar avisos do banco, Pix ou SMS">⚡ Capturar</button><button class="btn ghost" data-action="importStmt" title="Importar extrato OFX ou CSV">⤓ Importar extrato</button></div></div>
+    <div class="toolbar">${monthNav(m)}<div class="btns"><button class="btn" data-action="newTx" data-type="income">${icon('up', 16)} Receita</button><button class="btn" data-action="newTx" data-type="expense">${icon('down', 16)} Despesa</button><button class="btn hide-sm" data-action="newTx" data-type="transfer">${icon('swap', 16)} Transferir</button><button class="btn" data-action="newPurchase">${icon('card', 16)} Cartão</button><button class="btn ghost" data-action="capture" title="Colar avisos do banco, Pix ou SMS">⚡ Capturar</button><button class="btn ghost" data-action="importStmt" title="Importar extrato PDF, OFX ou CSV">📄 Importar extrato</button></div></div>
     <div class="chips flow">
       <div class="chip"><div class="lbl">Saldo no início</div><div class="val ${mb.start < 0 ? 'neg' : ''}">${money(mb.start)}</div></div>
       <div class="chip"><div class="lbl">Receitas</div><div class="val pos">${money(md.totalInc)}</div></div>
@@ -2212,7 +2213,7 @@ const VIEWS = {
       </div>
       <div class="card pad-lg"><div class="card-head"><h3>Backup e dados</h3></div>
         <p class="muted" style="margin-top:0;font-size:14px">Faça backup regularmente para não perder nada e para levar seus dados para outro aparelho (celular ↔ computador). O arquivo de backup não é criptografado e não inclui as fotos/PDFs anexados — guarde-o em local seguro.</p>
-        <div class="btns"><button class="btn primary sm" data-action="exportJSON">Baixar backup</button><button class="btn sm" data-action="importJSON">Restaurar backup</button><button class="btn sm" data-action="exportCSV">Exportar CSV (Excel)</button><button class="btn sm" data-action="importStmt">Importar extrato (OFX/CSV)</button></div>
+        <div class="btns"><button class="btn primary sm" data-action="exportJSON">Baixar backup</button><button class="btn sm" data-action="importJSON">Restaurar backup</button><button class="btn sm" data-action="exportCSV">Exportar CSV (Excel)</button><button class="btn sm" data-action="importStmt">Importar extrato (PDF, OFX, CSV)</button></div>
         <div class="divider"></div>
         <div class="btns"><button class="btn sm" data-action="demo">Carregar dados de exemplo</button><button class="btn sm danger" data-action="reset">Apagar todos os dados</button></div>
       </div>
@@ -2502,7 +2503,7 @@ function render() {
   if (changed) window.scrollTo(0, 0);
   view.innerHTML = VIEWS[ui.route]();
   if (ui.route === 'pagamentos') initPlan(view);
-  if (shareTxt) setTimeout(abrirShare, 60);
+  if (sharePend) setTimeout(abrirShare, 60);
   if (changed) {
     view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
     if (first) countUp(view); // contagem só na abertura: ao trocar de tela os valores já entram certos
@@ -2533,7 +2534,7 @@ const A = {
       ['newRec', '', '🔁', 'Conta fixa / parcelada', 'Aluguel, financiamento, carnê'], ['quickSave', '', '🐷', 'Guardar dinheiro', 'Depositar em um cofrinho'],
       ['scheduleBill', '', '⏰', 'Agendar conta', 'A pagar, com vencimento e lembrete'], ['newInformal', '', '🤝', 'Conta informal', 'Emprestei / devo a alguém'],
       ['newWish', '', '🎯', 'Compra futura', 'Planejar e simular'], ['scheduleNew', '', '🛍️', 'Agendar compra', 'Data, cartão/à vista e lembrete'],
-      ['quickInvoice', '', '✅', 'Pagar fatura', 'Registrar pagamento do cartão'], ['importStmt', '', '⤓', 'Importar extrato', 'OFX ou CSV do banco'],
+      ['quickInvoice', '', '✅', 'Pagar fatura', 'Registrar pagamento do cartão'], ['importStmt', '', '📄', 'Importar extrato', 'PDF, OFX ou CSV do banco'],
     ];
     const uso = S.settings.quickUse, chave = o => o[0] + (o[1] ? ':' + o[1] : '');
     const top = opts.map((o, i) => [o, i]).sort((a, b) => (uso[chave(b[0])] || 0) - (uso[chave(a[0])] || 0) || a[1] - b[1]).slice(0, 4).map(x => x[0]);
@@ -2810,11 +2811,11 @@ function parseCSV(txt) {
   return out;
 }
 const CAT_RULES = [
-  ['mercado', /mercad|supermerc|atacad|carrefour|assai|hortifruti|sacolao/], ['alimentacao', /ifood|restaur|lanch|padaria|burger|pizza|cafe|rappi|mcdonald|bk /],
+  ['mercado', /mercad|supermerc|atacad|carrefour|assai|hortifruti|sacolao|acougue|emporio/], ['alimentacao', /ifood|restaur|lanch|padaria|panific|salgad|sorvet|espetar|churrasc|burger|pizza|cafe|rappi|mcdonald|bk |sabor/],
   ['transporte', /uber|\b99\b|posto|combust|shell|ipiranga|estacion|metro|onibus|pedagio|sem parar|veloe/], ['saude', /farm|drog|hospital|clinic|laborat|medic|odonto|unimed/],
   ['assinaturas', /netflix|spotify|prime video|amazon prime|disney|youtube|hbo|globoplay|deezer|apple\.com|google one|icloud/], ['contas', /energia|enel|cemig|light|copel|sabesp|saneam|agua|internet|vivo|claro|\btim\b|\boi\b|telefon/],
-  ['moradia', /aluguel|condomin|iptu|imobili/], ['educacao', /escola|faculd|curso|udemy|alura|livrar/], ['lazer', /cinema|ingresso|show|steam|playstation|xbox|bar /],
-  ['impostos', /iof|tarifa|anuidade|imposto|darf|ipva/], ['salario', /salario|folha|pagto sal|proventos/], ['rendimentos', /rendimento|juros|dividend|remuneracao/],
+  ['moradia', /aluguel|condomin|iptu|imobili/], ['educacao', /escola|faculd|univers|curso|udemy|alura|livrar/], ['lazer', /cinema|ingresso|show|steam|playstation|xbox|bar /],
+  ['impostos', /\biof\b|tarifa|anuidade|imposto|darf|ipva|juros|encargo/], ['compras', /\bloja|lingerie|americanas|magazine|shein|shopee|mercado livre|mercadolivre|tiktok shop|aliexpress|renner|riachuelo|\bveste/], ['salario', /salario|folha|pagto sal|proventos/], ['rendimentos', /rendimento|juros|dividend|remuneracao/],
 ];
 function guessCat(desc, inc) {
   const n = desc.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -2825,78 +2826,271 @@ function guessCat(desc, inc) {
 }
 function importStatement() {
   if (!S.accounts.length) return needAccount();
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.ofx,.qfx,.csv,.txt,text/csv,application/x-ofx';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    if (f.size > 5 * 1024 * 1024) return toast('Arquivo muito grande (máx. 5 MB).', 'err');
-    const buf = await f.arrayBuffer();
-    let txt = new TextDecoder('utf-8').decode(buf);
-    if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf);
-    const isOFX = /<OFX>|<STMTTRN>/i.test(txt);
-    let rows = isOFX ? parseOFX(txt) : parseCSV(txt);
-    if (!rows.length) return toast('Nenhum lançamento reconhecido no arquivo. Use OFX ou CSV com data, descrição e valor.', 'err');
-    if (rows.length > 500) { toast('Mostrando os 500 lançamentos mais recentes.'); rows = rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 500); }
-    importPreview(rows.sort((a, b) => a.date.localeCompare(b.date)), f.name, isOFX, !isOFX && /^\s*date\s*[,;]\s*title\s*[,;]\s*amount/i.test(txt));
-  };
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.pdf,.ofx,.qfx,.csv,.txt,application/pdf,text/csv,application/x-ofx';
+  inp.onchange = () => inp.files[0] && importarArquivo(inp.files[0]);
   inp.click();
 }
-function importPreview(rows, fname, isOFX, cartaoCSV) {
+/* Lê o arquivo do extrato (PDF, OFX ou CSV) aqui no aparelho e abre a revisão */
+async function importarArquivo(f) {
+  if (!S.accounts.length) return needAccount();
+  if (f.size > 15 * 1024 * 1024) return toast('Arquivo muito grande (máx. 15 MB).', 'err');
+  const nome = String(f.name || 'extrato').slice(0, 80), buf = await f.arrayBuffer();
+  if (/\.pdf$/i.test(nome) || f.type === 'application/pdf' || new TextDecoder().decode(buf.slice(0, 5)) === '%PDF-') return importarPDF(buf, nome);
+  if (/^image\//.test(f.type)) return toast('Foto/print ainda não é lido. Use o PDF ou o OFX do extrato.', 'err');
+  let txt = new TextDecoder('utf-8').decode(buf);
+  if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf);
+  const isOFX = /<OFX>|<STMTTRN>/i.test(txt);
+  if (!isOFX && !/[;,\t]/.test(txt.split('\n')[0] || '') && parseAvisos(txt).length) return openCapture(txt); // .txt com avisos copiados
+  let rows = isOFX ? parseOFX(txt) : parseCSV(txt);
+  if (!rows.length) return toast('Nenhum lançamento reconhecido no arquivo. Use o PDF, OFX ou CSV do extrato.', 'err');
+  const cartao = isOFX ? /<CREDITCARDMSGSRSV1>|<CCSTMTRS>/i.test(txt) : /^\s*date\s*[,;]\s*title\s*[,;]\s*amount/i.test(txt);
+  const banco = isOFX ? (/<ORG>([^<\r\n]+)/i.exec(txt) || [])[1] || '' : '';
+  if (rows.length > 500) { toast('Mostrando os 500 lançamentos mais recentes.'); rows = rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 500); }
+  importPreview(rows.sort((a, b) => a.date.localeCompare(b.date)), nome, isOFX ? 'OFX' : 'CSV', { cartao, inverter: !isOFX && cartao, banco: banco + ' ' + nome });
+}
+/* ---------- PDF: tabelas de extrato (Itaú, Bradesco, Caixa, Santander, Inter, BB…) e Nubank ---------- */
+const JS_BASE = document.currentScript?.src || location.href;
+let pdfLib = null;
+async function pdfjs() {
+  if (!pdfLib) { pdfLib = await import('./vendor/pdf.min.mjs'); pdfLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', JS_BASE).href; }
+  return pdfLib;
+}
+const RE_DINHEIRO = /^[-+]?\s*(?:R\$\s*)?[-+]?\d{1,3}(?:\.\d{3})*,\d{2}\s*[-+DC]?$/i;
+async function pdfLinhas(buf, senha) { // devolve, por página, linhas com segmentos posicionados {x, r, s}
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), password: senha, isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false }).promise;
+  const pags = [];
+  for (let n = 1; n <= Math.min(doc.numPages, 60); n++) {
+    const its = (await (await doc.getPage(n)).getTextContent()).items.filter(it => it.str && it.str.trim()).map(it => ({ x: it.transform[4], y: it.transform[5], r: it.transform[4] + (it.width || 0), s: it.str, h: Math.abs(it.transform[3]) || 8 }));
+    its.sort((a, b) => b.y - a.y || a.x - b.x);
+    const linhas = [];
+    for (const it of its) { const l = linhas.find(L => Math.abs(L.y - it.y) <= Math.max(2.5, it.h * .35)); if (l) l.its.push(it); else linhas.push({ y: it.y, its: [it] }); }
+    for (const l of linhas) {
+      l.its.sort((a, b) => a.x - b.x); l.segs = [];
+      for (const it of l.its) { const u = l.segs.at(-1), gap = u ? it.x - u.r : 99; if (u && gap < 6) { u.s += (gap >= 1.5 && !u.s.endsWith(' ') ? ' ' : '') + it.s; u.r = Math.max(u.r, it.r); } else l.segs.push({ x: it.x, r: it.r, s: it.s }); }
+      l.segs = l.segs.map(g => ({ ...g, s: g.s.replace(/\s+/g, ' ').trim() })).filter(g => g.s);
+      l.txt = l.segs.map(g => g.s).join(' ');
+    }
+    pags.push(linhas.filter(l => l.segs.length).sort((a, b) => b.y - a.y));
+  }
+  await doc.destroy();
+  return pags;
+}
+function pdfTabela(pags) { // extratos em tabela com cabeçalho "Data | Lançamento/Histórico/Descrição | Valor (ou Crédito/Débito) | Saldo"
+  const rows = []; let achou = false;
+  const tipoCol = h => /^data\b|^dt\b/.test(h) ? 'data' : /saldo/.test(h) ? 'saldo' : /^(valor|quantia|montante)/.test(h) ? 'valor' : /(credito|entrada)/.test(h) ? 'cred' : /(debito|saida)/.test(h) ? 'deb' : /(lancamento|historico|movimenta|transac)/.test(h) ? 'tipo' : /(descri|detalhe|complemento|favorecido|estabelec)/.test(h) ? 'desc' : /(documento|doc\b|n[º°o]\.? ?doc|ag[eê]ncia|origem)/.test(h) ? 'doc' : '';
+  for (const linhas of pags) {
+    let cols = null, cur = null, yAnt = 0, ultData = '';
+    for (const l of linhas) {
+      const nomes = l.segs.map(g => tipoCol(semAcento(g.s)));
+      if (nomes.includes('data') && nomes.some(n => ['valor', 'cred', 'deb'].includes(n)) && l.segs.length <= 8) { cols = l.segs.map((g, i) => ({ ...g, t: nomes[i] || 'desc' })); achou = true; cur = null; continue; }
+      if (!cols) continue;
+      const cel = {};
+      for (const g of l.segs) {
+        let c;
+        if (RE_DINHEIRO.test(g.s)) { const num = cols.filter(k => ['valor', 'cred', 'deb', 'saldo'].includes(k.t)); c = num.sort((a, b) => Math.abs(a.r - g.r) - Math.abs(b.r - g.r))[0]; }
+        if (!c) c = [...cols].reverse().find(k => k.x - 12 <= g.x) || cols[0];
+        (cel[c.t] ||= []).push(g.s);
+      }
+      const dt = cel.data && parseDateBR(cel.data.join(' ')), val = cel.valor ? parseNum(cel.valor.join('')) : NaN;
+      const cr = cel.cred ? Math.abs(parseNum(cel.cred.join(''))) : NaN, db = cel.deb ? Math.abs(parseNum(cel.deb.join(''))) : NaN;
+      const amount = Number.isFinite(val) ? val : Number.isFinite(cr) && cr ? cr : Number.isFinite(db) && db ? -db : NaN;
+      const texto = k => (cel[k] || []).filter(x => !RE_DINHEIRO.test(x)).join(' ');
+      if (dt) ultData = dt;
+      if (Number.isFinite(amount) && amount && (dt || ultData)) { cur = { date: dt || ultData, amount, tipo: texto('tipo'), desc: texto('desc'), fitid: '' }; if (!cur.tipo && !cur.desc) cur.desc = texto('doc'); rows.push(cur); yAnt = l.y; continue; }
+      if (dt || /^(saldo|total|posi[cç][aã]o|resumo)/i.test(semAcento(l.txt))) { cur = null; continue; }
+      if (cur && yAnt - l.y < 22 && !Object.keys(cel).some(k => ['valor', 'cred', 'deb', 'saldo', 'data'].includes(k))) { // continuação da célula (nome quebrado em 2 linhas)
+        if (cel.tipo) cur.tipo = (cur.tipo + ' ' + texto('tipo')).trim();
+        if (cel.desc) cur.desc = (cur.desc + ' ' + texto('desc')).trim();
+        yAnt = l.y;
+      } else cur = null;
+    }
+  }
+  return achou ? rows : null;
+}
+function pdfLivre(pags) { // sem cabeçalho: linhas "data … valor" e o formato do Nubank (dia em título, entradas/saídas)
+  const rows = [], MES = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  let dia = '', sinal = 0;
+  for (const l of pags.flat()) {
+    const n = semAcento(l.txt), md = /^(\d{1,2}) (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]* (\d{4})/.exec(n);
+    if (md) { dia = `${md[3]}-${pad(MES[md[2]])}-${pad(md[1])}`; }
+    if (/total de entradas/.test(n)) { sinal = 1; continue; }
+    if (/total de saidas/.test(n)) { sinal = -1; continue; }
+    if (/^(saldo|rendimento liquido|total)/.test(n)) continue;
+    const din = l.segs.filter(g => RE_DINHEIRO.test(g.s)); if (!din.length) continue;
+    const ld = /^(\d{2}\/\d{2}(?:\/\d{2,4})?)/.exec(l.txt), date = ld ? parseDateBR(ld[1].length === 5 ? `${ld[1]}/${dia.slice(0, 4) || today().slice(0, 4)}` : ld[1]) : dia;
+    if (!date) continue;
+    let v = parseNum(din[0].s); if (!Number.isFinite(v) || !v) continue;
+    if (!/[-+]|\s[DC]$/i.test(din[0].s) && sinal) v = Math.abs(v) * sinal;
+    const desc = l.segs.filter(g => !RE_DINHEIRO.test(g.s)).map(g => g.s).join(' ').replace(/^\d{2}\/\d{2}(?:\/\d{2,4})?\s*/, '').replace(/^\d{1,2} (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]* \d{4}\s*/i, '');
+    if (desc) rows.push({ date, amount: v, tipo: '', desc, fitid: '' });
+  }
+  return rows;
+}
+async function importarPDF(buf, nome, senha) {
+  const lendo = toast('Lendo o PDF…');
+  let pags;
+  try { pags = await pdfLinhas(buf, senha); lendo(); }
+  catch (e) {
+    lendo();
+    if (e?.name === 'PasswordException') return openForm({ title: 'PDF protegido por senha', intro: `<div class="preview">${esc(nome)}: o banco protegeu o arquivo. Muitos usam parte do CPF como senha. A senha é usada só aqui para abrir o arquivo e não é guardada.</div>`, fields: [{ name: 'pw', type: 'password', label: 'Senha do PDF', required: true }], submit: 'Abrir', onSubmit(v) { setTimeout(() => importarPDF(buf, nome, v.pw), 0); return { msg: 'Abrindo…' }; } });
+    console.warn('PDF:', e); return toast('Não consegui ler este PDF. Tente o OFX do banco.', 'err');
+  }
+  const todo = semAcento(pags.flat().map(l => l.txt).join('\n'));
+  let rows = pdfTabela(pags); if (!rows || !rows.length) rows = pdfLivre(pags);
+  rows = rows.filter(r => r.date && Number.isFinite(r.amount) && r.amount && !/^saldo\b/i.test(semAcento(r.tipo || r.desc)));
+  if (!rows.length) return toast(/\w/.test(todo) ? 'Não achei lançamentos neste PDF. Tente o OFX ou CSV do banco.' : 'Este PDF é uma imagem (sem texto). Baixe o extrato em PDF pelo app ou use o OFX.', 'err');
+  const cartao = /(resumo da fatura|total da fatura|fatura do cartao|lancamentos do cartao|pagamento minimo)/.test(todo) && !/extrato (de )?conta/.test(todo);
+  if (rows.length > 500) rows = rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 500);
+  const l0 = (pags[0] || []).slice(0, 4).map(l => l.txt).find(t => /^[A-ZÀ-Ú][A-ZÀ-Ú' ]{5,60}$/.test(t) && t.trim().split(/\s+/).length >= 2 && !/EXTRATO|BANCO|FATURA|CONTA/.test(t));
+  importPreview(rows.sort((a, b) => a.date.localeCompare(b.date) || 0), nome, 'PDF', { titular: l0 || '', cartao, inverter: cartao && rows.filter(r => r.amount > 0).length > rows.length / 2, banco: todo.slice(0, 1500) + ' ' + nome });
+}
+/* ---------- Entende cada linha do extrato: Pix com cartão, cofrinho, fatura, devolução, parcelas ---------- */
+const tituloNome = v => { v = String(v || '').replace(/\s+/g, ' ').trim(); if (!v || v !== v.toUpperCase() || !/[A-ZÀ-Ú]/.test(v)) return v; return v.toLowerCase().replace(/(^|[\s/(.-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase()); };
+const BANCOS = [['nubank', /nubank|nu pagamentos|\bnu\b/], ['itau', /itau|itaú|click/], ['inter', /banco inter|\binter\b/], ['bradesco', /bradesco/], ['santander', /santander/], ['caixa', /caixa|cef\b/], ['brasil', /banco do brasil|\bbb\b|ourocard/], ['c6', /\bc6\b/], ['picpay', /picpay/], ['mercadopago', /mercado ?pago/], ['neon', /neon/], ['next', /\bnext\b/], ['will', /will ?bank/], ['pan', /banco pan|\bpan\b/]];
+function porBanco(lista, pista) { // conta ou cartão cujo nome combina com o banco do arquivo
+  const t = semAcento(pista || ''); if (!t.trim()) return null;
+  for (const [k, re] of BANCOS) if (re.test(t)) { const x = lista.find(o => re.test(semAcento(o.name)) || semAcento(o.name).includes(k)); if (x) return x; }
+  return lista.find(o => semAcento(o.name).split(/\s+/).some(w => w.length >= 4 && t.includes(w))) || null;
+}
+function faturaDaData(c, date) { // qual fatura um pagamento feito nesta data provavelmente quitou
+  const cand = [-1, 0, 1].map(k => { const key = addM(mkey(date), k); return { key, iv: invoice(c, key) }; });
+  const abertas = cand.filter(x => x.iv.remaining > 0);
+  return (abertas.length ? abertas : cand).sort((a, b) => diasEntre(a.iv.due, date) - diasEntre(b.iv.due, date))[0].key;
+}
+function classificar(rows, cartaoStmt, titular) {
+  const eu = semAcento(titular || '').trim(), N = r => semAcento(`${r.tipo || ''} ${r.desc || ''}`), usado = new Set();
+  const parcela = d => { const x = /parcela\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/i.exec(d) || /\s(\d{1,2})\/(\d{1,2})\s*$/.exec(d); return x && +x[2] > 1 && +x[1] >= 1 && +x[1] <= +x[2] ? [+x[1], +x[2]] : null; };
+  rows.forEach((r, i) => {
+    const n = N(r), tipo = semAcento(r.tipo || ''), quem = tituloNome(r.desc || r.tipo || 'Lançamento');
+    r.pc = parcela(`${r.tipo || ''} ${r.desc || ''}`.trim());
+    r.acao = 'g'; r.info = ''; r.pista = '';
+    r.nome = /pix (enviado|transferido)|transferencia enviada|pix - enviado/.test(n) && !/com cartao/.test(tipo) ? `Pix para ${quem}`
+      : /pix recebido|transferencia recebida|pix - recebido/.test(n) ? `Pix de ${quem}`
+      : /pix no credito/.test(n) ? `Pix no crédito: ${tituloNome(String(r.desc).replace(/^pix no cr[eé]dito\s*-\s*/i, '').replace(/\s*-\s*\d{1,2}\/\d{1,2}\s*$/, ''))}`
+      : /salario|folha|proventos/.test(tipo) ? `Salário · ${quem}`
+      : quem;
+    if (cartaoStmt) {
+      if (r.amount > 0 && /(pagamento recebido|pagamento de fatura|pgto|pagamento efetuado|credito de pagamento)/.test(n)) { r.acao = 'x'; r.info = 'pagamento da fatura'; }
+      else if (r.pc && r.pc[0] > 1) r.info = `parcela ${r.pc[0]}/${r.pc[1]} · cria a compra em ${r.pc[1]}x`;
+      return;
+    }
+    if (r.amount < 0 && /(com cartao|pix no credito|pix credito|pix parcelado)/.test(n)) { // Pix pago com o cartão: o banco credita e debita na conta
+      const j = rows.findIndex((o, k) => !usado.has(k) && k !== i && o.amount === -r.amount && o.date === r.date && /(credito liberado|credito para pix|liberado para pix|limite liberado)/.test(N(o)));
+      if (j > -1) { usado.add(j); const o = rows[j]; o.par = i; r.par = j; r.acao = 'cartao'; r.pista = `${o.tipo || ''} ${o.desc || ''}`; r.info = 'Pix no cartão de crédito'; r.nome = `Pix no cartão: ${quem}`; }
+    }
+    if (eu && eu.split(' ').length >= 2 && semAcento(r.desc || '').trim().startsWith(eu.split(' ').slice(0, 2).join(' ')) && /pix|transfer|ted|doc/.test(n)) { r.acao = 'proprio'; r.info = r.amount < 0 ? 'para outra conta sua' : 'de outra conta sua'; }
+    if (r.acao === 'g' && /(aplicacao|aplic\b|cofrinho|caixinha|poupanca|investimento|\bcdb\b|\brdb\b|tesouro|resgate|guardad)/.test(n) && !/salario/.test(n)) { r.acao = 'transf'; r.info = r.amount < 0 ? 'guardado no cofrinho' : 'resgate do cofrinho'; r.nome = r.amount < 0 ? `Guardar: ${quem}` : `Resgate: ${quem}`; }
+    if (r.acao === 'g' && r.amount < 0 && /(pagamento de fatura|fatura paga|pagto fatura|pag fatura|pagamento cartao|pagamento do cartao)/.test(n)) { r.acao = 'fatura'; r.pista = n; r.info = 'pagamento de fatura'; }
+    if (r.acao === 'g' && r.amount < 0) for (const c of S.cards) { const key = faturaDaData(c, r.date), iv = invoice(c, key); if (iv.remaining && Math.abs(iv.remaining - -r.amount) <= 1 && diasEntre(iv.due, r.date) <= 25) { r.acao = 'fatura'; r.pista = c.name; r.info = `pagamento da fatura ${c.name}?`; break; } }
+    if (r.acao === 'g' && r.amount < 0 && /nu pagamentos/.test(n) && S.cards.some(c => /nu/i.test(c.name))) { r.acao = 'fatura'; r.pista = 'nubank'; r.info = 'pagamento da fatura Nubank?'; }
+  });
+  rows.forEach((r, i) => { // Pix devolvido: a ida e a volta se anulam
+    if (r.acao !== 'g' || r.amount <= 0 || !/(devolvid|devolucao|estorno)/.test(N(r))) return;
+    const w = semAcento(r.desc || '').split(/\s+/)[0] || '#';
+    const j = rows.findIndex((o, k) => k !== i && o.acao === 'g' && o.amount === -r.amount && diasEntre(o.date, r.date) <= 3 && semAcento(o.desc || '').includes(w));
+    if (j > -1) { r.acao = rows[j].acao = 'x'; r.info = rows[j].info = 'devolvido · se anulam'; }
+  });
+  rows.forEach(r => { if (r.par != null && rows[r.par].acao === 'g' && rows[r.par].amount > 0) { rows[r.par].acao = 'x'; rows[r.par].info = 'crédito do Pix no cartão'; } });
+  return rows;
+}
+function importPreview(rows, fname, fmt, opt = {}) {
   const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
-  const contaSel = 'a:' + (contaPadrao() || S.accounts[0].id), dest0 = cartaoCSV && S.cards.length ? 'c:' + S.cards[0].id : contaSel;
+  const cartaoBanco = opt.cartao && (porBanco(S.cards, opt.banco) || S.cards[0]), contaBanco = porBanco(S.accounts, opt.banco);
+  const dest0 = cartaoBanco ? 'c:' + cartaoBanco.id : 'a:' + (contaBanco?.id || contaPadrao() || S.accounts[0].id);
   const m = openModal(`<form class="form" novalidate><div class="mhead"><h2>Importar extrato</h2><button type="button" class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div>
-    <div class="preview">${esc(fname)} · ${isOFX ? 'OFX' : 'CSV'} · <b>${rows.length}</b> lançamento(s). O que já está no app (inclusive o que você capturou dos avisos) fica <b>desmarcado</b>.</div>
-    <div class="field half"><label for="impAcc">Importar para</label><select id="impAcc">${destOpts('expense', true, dest0)}</select></div>
-    <div class="field half"><label>&nbsp;</label><label class="check"><input type="checkbox" id="impInv"${cartaoCSV ? ' checked' : ''}><span>Inverter sinais (fatura de cartão)</span></label></div>
+    <div class="preview">${esc(fname)} · ${fmt} · <b>${rows.length}</b> lançamento(s). O que já está no app (inclusive o que você capturou dos avisos) fica <b>desmarcado</b>. Confira e toque em Importar.</div>
+    <div class="field half"><label for="impAcc">Extrato de</label><select id="impAcc">${destOpts('expense', true, dest0)}</select></div>
+    <div class="field half"><label class="lbl-vazio">&nbsp;</label><label class="check"><input type="checkbox" id="impInv"${opt.inverter ? ' checked' : ''}><span>Inverter sinais (fatura de cartão)</span></label></div>
+    <div class="imp-dica" id="impDica" hidden></div>
     <div class="imp-bar"><label class="check"><input type="checkbox" id="impAll" checked><span>Marcar todos</span></label><span class="grow"></span><span id="impSum" class="muted"></span></div>
     <div class="imp-wrap" id="impList"></div>
-    <div class="mfoot"><span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn primary" type="submit">Importar</button></div></form>`, { wide: true });
+    <div class="mfoot"><span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn primary" type="submit" id="impOk">Importar</button></div></form>`, { wide: true });
   const form = $('form', m), list = $('#impList', m), sel = new Map();
-  const parcela = d => { const x = /parcela\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})/i.exec(d) || /\s(\d{1,2})\/(\d{1,2})\s*$/.exec(d); return x && +x[2] > 1 && +x[1] >= 1 && +x[1] <= +x[2] ? [+x[1], +x[2]] : null; };
-  const motivo = (r, amt, dest) => { // por que já parece estar no app (vazio = novo)
-    const id = dest.slice(2), abs = Math.abs(amt), tipo = amt > 0 ? 'income' : 'expense';
-    if (dest[0] === 'c') {
-      if (amt > 0 && /(pagamento|pgto|pag fat)/i.test(r.desc)) return 'pagamento da fatura';
-      const pc = parcela(r.desc); if (pc && pc[0] > 1) return `parcela ${pc[0]}/${pc[1]}`;
-      return S.purchases.some(p => p.cardId === id && (Math.abs(p.total) === abs || (pc && Math.abs(p.total) === abs * pc[1])) && diasEntre(p.date, r.date) <= 2) ? 'já lançado' : '';
+  let base = [];
+  const preparar = () => { const inv = $('#impInv', m).checked, cartao = $('#impAcc', m).value[0] === 'c'; base = classificar(rows.map(r => ({ ...r, amount: inv ? -r.amount : r.amount })), cartao, opt.titular || (String(S.settings.name || '').trim().includes(' ') ? S.settings.name : '')); };
+  const cartaoPor = pista => porBanco(S.cards, pista) || (S.cards.length === 1 ? S.cards[0] : null);
+  const contaGuardar = destId => S.accounts.find(a => a.id !== destId && SAVING_TYPES.includes(a.type) && /cofr|caixinh|guard|poup|reserva/i.test(a.name)) || S.accounts.find(a => a.id !== destId && SAVING_TYPES.includes(a.type));
+  const comoPadrao = (r, destId) => {
+    if (r.acao === 'cartao') { const c = cartaoPor(r.pista); return c ? ['c:' + c.id, true] : ['g', true]; }
+    if (r.acao === 'fatura') { const c = cartaoPor(r.pista); return c ? ['f:' + c.id, true] : ['g', false]; }
+    if (r.acao === 'transf') { const a = contaGuardar(destId); return a ? ['t:' + a.id, true] : ['g', false]; }
+    if (r.acao === 'proprio') { const outras = S.accounts.filter(a => a.id !== destId && !SAVING_TYPES.includes(a.type)); return outras.length === 1 ? ['t:' + outras[0].id, true] : ['g', true]; }
+    return ['g', r.acao !== 'x'];
+  };
+  const motivo = (r, como, dest) => { // por que já parece estar no app (vazio = novo)
+    const id = dest.slice(2), abs = Math.abs(r.amount);
+    if (dest[0] === 'c' || como[0] === 'c') {
+      const cid = dest[0] === 'c' ? id : como.slice(2), pc = r.pc;
+      if (pc) return S.purchases.some(p => p.cardId === cid && p.n === pc[1] && Math.abs(Math.abs(p.total) - abs * pc[1]) <= pc[1] && diasEntre(p.date, r.date) <= 31 * pc[1] + 5) ? 'já no app' : '';
+      return S.purchases.some(p => p.cardId === cid && Math.abs(p.total) === abs && diasEntre(p.date, r.date) <= 2) ? 'já lançado' : '';
     }
-    if (S.tx.some(t => t.accountId === id && ((r.fitid && t.fitid === r.fitid) || (t.date === r.date && t.amount === abs && norm(t.desc) === norm(r.desc))))) return 'duplicado';
-    return S.tx.some(t => t.accountId === id && t.capId && t.type === tipo && t.amount === abs && diasEntre(t.date, r.date) <= 2) ? 'já capturado' : '';
+    if (como[0] === 'f') return S.tx.some(t => t.type === 'invoice' && t.cardId === como.slice(2) && t.amount === abs && diasEntre(t.date, r.date) <= 3) ? 'já lançado' : '';
+    if (como[0] === 't') return S.tx.some(t => t.type === 'transfer' && t.amount === abs && diasEntre(t.date, r.date) <= 1 && [t.accountId, t.toAccountId].includes(id)) ? 'já lançado' : '';
+    if (S.tx.some(t => t.accountId === id && ((r.fitid && t.fitid === r.fitid) || (t.date === r.date && t.amount === abs && norm(t.desc) === norm(r.nome))))) return 'duplicado';
+    return S.tx.some(t => t.accountId === id && (t.capId || t.imported) && t.type === (r.amount > 0 ? 'income' : 'expense') && t.amount === abs && diasEntre(t.date, r.date) <= 2) ? 'já no app' : '';
+  };
+  const comoOpts = (r, como, destId) => {
+    const o = [['g', r.amount > 0 ? 'Receita na conta' : 'Despesa na conta']];
+    if (r.amount < 0) { for (const c of S.cards) o.push(['c:' + c.id, `💳 Compra no ${c.name}`]); for (const c of S.cards) o.push(['f:' + c.id, `✅ Pagou a fatura ${c.name}`]); }
+    for (const a of S.accounts) if (a.id !== destId) o.push(['t:' + a.id, `⇄ ${r.amount < 0 ? 'Foi para' : 'Veio de'} ${a.name}`]);
+    return o.map(([v, l]) => `<option value="${v}"${v === como ? ' selected' : ''}>${esc(l)}</option>`).join('');
   };
   const draw = () => {
-    const dest = $('#impAcc', m).value, inv = $('#impInv', m).checked, noCartao = dest[0] === 'c';
-    list.innerHTML = rows.map((r, i) => {
-      const amt = inv ? -r.amount : r.amount, inc = amt > 0, dup = motivo(r, amt, dest), kind = inc && !noCartao ? 'income' : 'expense';
-      if (!sel.has(i) || sel.get(i).dest !== dest) sel.set(i, { on: !dup, dest, cat: guessCat(r.desc, kind === 'income') });
-      const st = sel.get(i), via = capVia(semAcento(r.desc)), pc = noCartao && parcela(r.desc);
-      if ((byId(S.categories, st.cat)?.kind === 'income') !== (kind === 'income')) st.cat = guessCat(r.desc, kind === 'income');
-      return `<div class="imp-row${dup ? ' dup' : ''}"><input type="checkbox" data-i="${i}" ${st.on ? 'checked' : ''} aria-label="Importar"><div class="grow"><div class="t">${esc(r.desc)}${['pix', 'debito', 'boleto', 'transf'].includes(via) ? ` <span class="pill">${VIA_NOME[via]}</span>` : ''}${pc && pc[0] === 1 ? ` <span class="pill">${pc[1]}x</span>` : ''}${dup ? ` <span class="pill warn">${dup}</span>` : ''}</div><div class="s">${fdateFull(r.date)}</div></div><select data-c="${i}" aria-label="Categoria">${catOpts(kind).map(o => `<option value="${o.v}"${o.v === st.cat ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}</select><div class="amt ${inc ? 'pos' : ''}">${signed(amt, inc ? '+' : '-')}</div></div>`;
+    const dest = $('#impAcc', m).value, destId = dest.slice(2), noCartao = dest[0] === 'c';
+    list.innerHTML = base.map((r, i) => {
+      const inc = r.amount > 0;
+      if (!sel.has(i)) { const [como, on] = noCartao ? ['g', r.acao !== 'x'] : comoPadrao(r, destId); sel.set(i, { como, on, cat: null }); }
+      const st = sel.get(i), dup = motivo(r, st.como, dest);
+      if (dup && st.auto !== false && st.on && st.dupChecked !== dup) { st.on = false; st.dupChecked = dup; }
+      const kind = st.como === 'g' && inc && !noCartao ? 'income' : 'expense', semCat = st.como[0] === 'f' || st.como[0] === 't';
+      if (!st.cat || (byId(S.categories, st.cat)?.kind === 'income') !== (kind === 'income')) { const ki = kind === 'income', g = guessCat(r.nome, ki); st.cat = ['outros', 'outras_receitas'].includes(g) ? guessCat(`${r.tipo || ''} ${r.desc || ''}`.trim() || r.nome, ki) : g; }
+      const pcTag = noCartao && r.pc && r.pc[0] === 1 ? ` <span class="pill">${r.pc[1]}x</span>` : '';
+      return `<div class="imp-row${dup || !st.on ? ' dup' : ''}"><input type="checkbox" data-i="${i}" ${st.on ? 'checked' : ''} aria-label="Importar"><div class="grow imp-info"><div class="t">${esc(r.nome)}${pcTag}${r.info ? ` <span class="pill">${esc(r.info)}</span>` : ''}${dup ? ` <span class="pill warn">${dup}</span>` : ''}</div><div class="s">${fdateFull(r.date)}${r.tipo ? ' · ' + esc(tituloNome(r.tipo)) : ''}</div></div><div class="amt ${inc ? 'pos' : ''}">${signed(Math.abs(r.amount), inc ? '+' : '-')}</div>${noCartao ? '' : `<select data-como="${i}" aria-label="Lançar como">${comoOpts(r, st.como, destId)}</select>`}<select data-c="${i}" aria-label="Categoria"${semCat ? ' hidden' : ''}>${catOpts(kind).map(o => `<option value="${o.v}"${o.v === st.cat ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}</select></div>`;
     }).join('');
+    const pixSem = !noCartao && !S.cards.length && base.some(r => r.acao === 'cartao'), cofSem = !noCartao && base.some(r => r.acao === 'transf') && !contaGuardar(destId);
+    const dica = $('#impDica', m); dica.hidden = !(pixSem || cofSem);
+    dica.innerHTML = [pixSem && '💳 Tem <b>Pix pago com cartão de crédito</b>. Cadastre o cartão para lançar esses Pix nele: assim o saldo da conta bate e o gasto vai para a fatura.', cofSem && '🐷 Tem dinheiro indo e voltando do <b>cofrinho</b>. Crie uma conta do tipo guardado (poupança/cofrinho) para registrar essas transferências.'].filter(Boolean).join('<br>');
     sum();
   };
-  const sum = () => { const n = [...sel.values()].filter(x => x.on).length; $('#impSum', m).textContent = `${n} selecionado(s)`; };
-  $('#impAcc', m).addEventListener('change', () => { sel.clear(); draw(); });
-  $('#impInv', m).addEventListener('change', () => { sel.clear(); draw(); });
-  $('#impAll', m).addEventListener('change', e => { for (const v of sel.values()) v.on = e.target.checked; draw(); });
+  const sum = () => { const on = [...sel.values()].filter(x => x.on).length; $('#impSum', m).textContent = `${on} de ${base.length} selecionado(s)`; $('#impOk', m).textContent = on ? `Importar ${on}` : 'Importar'; };
+  const refazer = () => { sel.clear(); preparar(); draw(); };
+  $('#impAcc', m).addEventListener('change', refazer);
+  $('#impInv', m).addEventListener('change', refazer);
+  $('#impAll', m).addEventListener('change', e => { for (const v of sel.values()) { v.on = e.target.checked; v.auto = false; } draw(); });
   list.addEventListener('change', e => {
-    const i = e.target.dataset.i ?? e.target.dataset.c; if (i == null) return;
-    const st = sel.get(+i); if (e.target.dataset.i != null) st.on = e.target.checked; else st.cat = e.target.value; sum();
+    const d = e.target.dataset, k = d.i ?? d.c ?? d.como; if (k == null) return; const st = sel.get(+k); if (!st) return;
+    if (d.i != null) { st.on = e.target.checked; st.auto = false; sum(); e.target.closest('.imp-row').classList.toggle('dup', !st.on); }
+    else if (d.c != null) st.cat = e.target.value;
+    else { st.como = e.target.value; st.auto = true; st.on = true; st.dupChecked = null; draw(); }
   });
   form.addEventListener('submit', e => {
     e.preventDefault();
-    const dest = $('#impAcc', m).value, inv = $('#impInv', m).checked, id = dest.slice(2), c = dest[0] === 'c' ? card(id) : null; let n = 0;
-    if (dest[0] === 'c' ? !c : !acc(id)) return toast('Escolha uma conta ou cartão.', 'err');
-    rows.forEach((r, i) => {
+    const dest = $('#impAcc', m).value, id = dest.slice(2), c0 = dest[0] === 'c' ? card(id) : null; let n = 0;
+    if (dest[0] === 'c' ? !c0 : !acc(id)) return toast('Escolha a conta ou o cartão do extrato.', 'err');
+    base.forEach((r, i) => {
       const st = sel.get(i); if (!st?.on) return;
-      const amt = inv ? -r.amount : r.amount, abs = Math.abs(amt), desc = r.desc.slice(0, 80);
-      if (c) { const pc = parcela(r.desc), np = amt < 0 && pc && pc[0] === 1 ? pc[1] : 1; S.purchases.push({ id: uid(), created: today(), cardId: c.id, desc: np > 1 ? desc.replace(/\s*[-–]?\s*parcela\s*\d+\s*(?:\/|de)\s*\d+/i, '').trim() || desc : desc, total: amt < 0 ? abs * np : -abs, n: np, date: r.date, category: st.cat, firstKey: invoiceKeyFor(c, r.date), imported: true }); }
-      else S.tx.push({ id: uid(), type: amt > 0 ? 'income' : 'expense', desc, amount: abs, date: r.date, payDate: r.date, accountId: id, category: st.cat, paid: true, ...(r.fitid ? { fitid: r.fitid.slice(0, 64) } : {}), imported: true });
+      const abs = Math.abs(r.amount), desc = String(r.nome).slice(0, 80), cat = byId(S.categories, st.cat) ? st.cat : 'outros';
+      const comoC = c0 ? 'c:' + c0.id : st.como;
+      if (comoC[0] === 'c') {
+        const c = card(comoC.slice(2)); if (!c) return;
+        const np = c0 && r.amount < 0 && r.pc ? r.pc[1] : 1, volta = np > 1 ? r.pc[0] - 1 : 0; // parcela 3/7: a compra começou 2 faturas atrás
+        const dt = volta ? (() => { const d = new Date(r.date + 'T12:00:00'), dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - volta); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.toISOString().slice(0, 10); })() : r.date;
+        S.purchases.push({ id: uid(), created: today(), cardId: c.id, desc: np > 1 ? desc.replace(/\s*[-–]?\s*parcela\s*\d+\s*(?:\/|de)\s*\d+/i, '').replace(/\s*-\s*\d{1,2}\/\d{1,2}\s*$/, '').trim() || desc : desc, total: r.amount < 0 ? abs * np : -abs, n: np, date: dt, category: cat, firstKey: addM(invoiceKeyFor(c, r.date), -volta), imported: true });
+      } else if (comoC[0] === 'f') {
+        const c = card(comoC.slice(2)); if (!c) return; const key = faturaDaData(c, r.date);
+        S.tx.push({ id: uid(), type: 'invoice', cardId: c.id, invoiceKey: key, desc: `Fatura ${c.name} (${mshort(key)})`, amount: abs, date: r.date, payDate: r.date, accountId: id, paid: true, imported: true });
+      } else if (comoC[0] === 't') {
+        const o = comoC.slice(2); if (!acc(o)) return;
+        S.tx.push({ id: uid(), type: 'transfer', desc, amount: abs, date: r.date, payDate: r.date, accountId: r.amount < 0 ? id : o, toAccountId: r.amount < 0 ? o : id, paid: true, imported: true });
+      } else S.tx.push({ id: uid(), type: r.amount > 0 ? 'income' : 'expense', desc, amount: abs, date: r.date, payDate: r.date, accountId: id, category: cat, paid: true, ...(r.fitid ? { fitid: String(r.fitid).slice(0, 64) } : {}), imported: true });
       n++;
     });
     if (!n) return toast('Nenhum lançamento selecionado.', 'err');
-    logAct('import', `Extrato importado: ${n} lançamento(s) em ${c ? c.name : acc(id)?.name || ''}`);
+    logAct('import', `Extrato importado (${fmt}): ${n} lançamento(s) em ${c0 ? c0.name : acc(id)?.name || ''}`);
     save(); closeModal(); render(); toast(`${n} lançamento(s) importado(s) ✓`);
   });
-  draw();
+  preparar(); draw();
 }
 
 /* ===================== Capturar gastos: avisos do banco, Pix, SMS e comprovantes ===================== */
@@ -3031,12 +3225,13 @@ function openCapture(texto = '') {
   if (!S.accounts.length) return needAccount();
   const cola = !!navigator.clipboard?.readText;
   const m = openModal(`<form class="form cap" novalidate><div class="mhead"><h2>Capturar gastos</h2><button type="button" class="icon-btn" data-action="closeModal" aria-label="Fechar">${icon('x', 18)}</button></div>
-    <p class="muted cap-intro">Cole aqui os avisos do banco: notificação, SMS, e-mail ou comprovante do Pix. Dá para colar vários de uma vez. O texto é lido só neste aparelho.</p>
+    <button type="button" class="cap-arq" data-action="importStmt"><span>📄</span><b>Abrir o extrato do banco</b><small>PDF, OFX ou CSV · o app lê tudo e você só confere</small></button>
+    <p class="muted cap-intro">Ou cole os avisos do banco: notificação, SMS, e-mail ou comprovante do Pix. O texto é lido só neste aparelho.</p>
     <div class="cap-in"><textarea id="capTxt" rows="4" maxlength="20000" aria-label="Avisos do banco" placeholder="Ex.: Compra de R$ 45,90 APROVADA em PADARIA PÃO BOM para o cartão com final 1234">${esc(texto)}</textarea>${cola ? `<button type="button" class="btn sm" id="capCola">📋 Colar</button>` : ''}</div>
     <div class="imp-bar"><span id="capSum" class="muted"></span></div>
     <div class="imp-wrap" id="capList" hidden></div>
-    <details class="cap-ajuda"><summary>Mandar direto do app do banco</summary><p class="muted">No Android, com o Dinheirado instalado: abra o comprovante ou a notificação no app do banco, toque em <b>Compartilhar</b> e escolha <b>Dinheirado</b>. O texto já chega aqui pronto para revisar.<br>No iPhone: copie o texto do aviso e toque em <b>Colar</b>.<br>Para o mês inteiro de uma vez, use o <b>extrato OFX/CSV</b> do banco: o app não duplica o que você já capturou.</p></details>
-    <div class="mfoot"><button type="button" class="btn ghost" data-action="importStmt">⤓ Extrato OFX/CSV</button><span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn primary" type="submit" id="capOk" disabled>Lançar</button></div></form>`, { wide: true });
+    <details class="cap-ajuda"><summary>Mandar direto do app do banco</summary><p class="muted">No Android, com o Dinheirado instalado: abra o comprovante ou a notificação no app do banco, toque em <b>Compartilhar</b> e escolha <b>Dinheirado</b>. Serve para o PDF do extrato, o OFX e o texto do aviso.<br>No iPhone: copie o texto do aviso e toque em <b>Colar</b>.<br>Para o mês inteiro, use o <b>extrato em PDF ou OFX</b>: o app não duplica o que você já lançou.</p></details>
+    <div class="mfoot"><button type="button" class="btn" data-action="importStmt">📄 Abrir extrato (PDF, OFX, CSV)</button><span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn primary" type="submit" id="capOk" disabled>Lançar</button></div></form>`, { wide: true });
   const form = $('form', m), ta = $('#capTxt', m), list = $('#capList', m), sel = new Map();
   let itens = [];
   const desenhar = () => {
@@ -3078,8 +3273,23 @@ function openCapture(texto = '') {
   });
   if (texto) desenhar(); else setTimeout(() => ta.focus(), 50);
 }
-let shareTxt = '';
-function abrirShare() { if (!shareTxt || locked || document.body.classList.contains('locked')) return; const t = shareTxt; shareTxt = ''; openCapture(t); }
+let sharePend = null; // { txt, files } vindo do botão Compartilhar do Android
+function abrirShare() {
+  if (!sharePend || locked || document.body.classList.contains('locked')) return;
+  const { txt, files } = sharePend; sharePend = null;
+  if (files?.length) importarArquivo(files[0]); else if (txt) openCapture(txt);
+}
+async function lerShareArquivo() { // o service worker guardou o que foi compartilhado (POST) num cache temporário
+  try {
+    const c = await caches.open('dinheirado-share'), base = location.origin + location.pathname, mr = await c.match(new URL('__share/meta', base).href);
+    if (!mr) return;
+    const meta = await mr.json(), files = [];
+    for (let i = 0; i < (meta.files || []).length; i++) { const r = await c.match(new URL('__share/' + i, base).href); if (r) files.push(new File([await r.blob()], meta.files[i].name || 'extrato', { type: meta.files[i].type || '' })); }
+    await caches.delete('dinheirado-share');
+    if (Date.now() - (meta.at || 0) > 10 * 60000) return;
+    sharePend = { txt: String(meta.txt || '').slice(0, 20000), files }; abrirShare();
+  } catch (e) { console.warn('Compartilhar:', e); }
+}
 
 function download(name, content, type) {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -3190,7 +3400,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.7.0';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
@@ -3242,7 +3452,8 @@ window.addEventListener('storage', async e => {
 
 try { // Web Share Target (Android): ./?title=…&text=…
   const q = new URLSearchParams(location.search);
-  if (q.has('text') || q.has('title')) { shareTxt = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n').slice(0, 20000); history.replaceState(null, '', location.pathname + '#/lancamentos'); }
+  if (q.has('text') || q.has('title')) { sharePend = { txt: [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n').slice(0, 20000) }; history.replaceState(null, '', location.pathname + '#/lancamentos'); }
+  else if (q.has('compartilhado')) { history.replaceState(null, '', location.pathname + '#/lancamentos'); if ('caches' in window) lerShareArquivo(); }
 } catch { /* ignore */ }
 applyTheme();
 render();

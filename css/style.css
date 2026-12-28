@@ -541,3 +541,16 @@ button.row:hover{background:var(--card2)}
 .cap-ajuda summary{cursor:pointer;font-weight:600;color:var(--muted)}
 .cap-ajuda p{margin:6px 0 0;font-size:13px;line-height:1.5}
 @media (max-width:520px){.cap-in{flex-direction:column}.cap-in .btn{align-self:flex-end}.cap-row .cap-info{flex:1 1 calc(100% - 140px)}.cap-row select{flex:1 1 45%}}
+
+/* ===== v1.7 · Extrato em arquivo ===== */
+.cap-arq{grid-column:span 2;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--card));border-radius:16px;color:var(--text);font:inherit;cursor:pointer;transition:background .2s,transform .2s var(--mola)}
+.cap-arq:hover{background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.cap-arq:active{transform:scale(.98)}
+.cap-arq span{grid-row:span 2;font-size:26px}
+.cap-arq b{font-size:15px}
+.cap-arq small{color:var(--muted);font-size:12.5px}
+.imp-dica{grid-column:span 2;font-size:13px;line-height:1.5;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.imp-row .imp-info{min-width:0}
+.imp-row select[hidden]{display:none}
+@media (max-width:520px){.imp-row .imp-info{flex:1 1 calc(100% - 140px)}.imp-row select{flex:1 1 45%}}
+@media (max-width:520px){.lbl-vazio{display:none}}
