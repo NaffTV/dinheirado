@@ -526,3 +526,18 @@ button.row:hover{background:var(--card2)}
 .pl-rem[open] summary{margin-bottom:8px}
 @media (max-width:520px){.plan-bal{font-size:32px}.pl-card{gap:8px}.pl-n{display:none}.pl-pay{width:40px}}
 @media (prefers-reduced-motion:reduce){.od-r,.pl-row,.pl-pay,.pl-list.arrastando .pl-row{transition:none!important}.pl-row .ck *{animation:none!important;stroke-dashoffset:0!important}.pl-row.levantado .pl-card{transform:none}}
+
+/* ===== v1.6 · Capturar gastos ===== */
+.cap-intro{grid-column:span 2;margin:0;font-size:13.5px}
+.cap-in{grid-column:span 2;display:flex;gap:8px;align-items:flex-start}
+.cap-in textarea{flex:1;min-height:92px;resize:vertical;font-size:14px}
+.cap-in .btn{flex:none}
+.cap-row .cap-info{min-width:0}
+.cap-desc{width:100%;border:1px solid transparent;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:var(--text);padding:3px 6px;margin-left:-6px;border-radius:8px}
+.cap-desc:hover{border-color:var(--line)}
+.cap-desc:focus{border-color:var(--accent);background:var(--card);outline:none}
+.cap-row .pill{font-size:11px;padding:1px 7px}
+.cap-ajuda{grid-column:span 2;font-size:13px}
+.cap-ajuda summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.cap-ajuda p{margin:6px 0 0;font-size:13px;line-height:1.5}
+@media (max-width:520px){.cap-in{flex-direction:column}.cap-in .btn{align-self:flex-end}.cap-row .cap-info{flex:1 1 calc(100% - 140px)}.cap-row select{flex:1 1 45%}}
