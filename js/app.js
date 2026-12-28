@@ -2219,7 +2219,7 @@ const VIEWS = {
       <div class="card pad-lg"><div class="card-head"><h3>Instalar no celular / computador</h3></div>
         <p class="muted" style="margin-top:0;font-size:14px"><b>Android/Chrome/Edge:</b> menu ⋮ → “Instalar app” ou “Adicionar à tela inicial”.<br><b>iPhone (Safari):</b> botão Compartilhar → “Adicionar à Tela de Início”.<br><b>PC:</b> ícone de instalar na barra de endereço.</p>
         <button class="btn sm" data-action="install" ${deferredPrompt ? '' : 'hidden'}>Instalar agora</button>
-        <p class="muted" style="font-size:12px;margin-bottom:0">Dinheirado v${APP_VERSION} · funciona offline</p>
+        <p class="muted" style="font-size:12px;margin-bottom:0">Dinheirado v${APP_VERSION} · funciona offline · atualiza sozinho ${'serviceWorker' in navigator ? '<button class="link" data-action="checkUpdate" style="font-size:12px">Procurar atualização</button>' : ''}</p>
       </div>
     </div>
     <div class="section card">${secHead('Categorias', '<button class="btn sm" data-action="newCat">+ Nova categoria</button>')}
@@ -3190,7 +3190,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });
@@ -3255,7 +3255,29 @@ setTimeout(() => checkReminders(), 1500);
 setInterval(() => checkReminders(), 30 * 60 * 1000);
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-  const hadCtrl = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl && !reloaded && !$('#modal-root').firstChild) { reloaded = true; location.reload(); } });
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW:', err)));
+  /* Atualização automática: procura versão nova ao abrir, ao voltar para o app e a cada 30 min.
+     Quando chega, recarrega só num momento seguro (app em segundo plano, ou logo na abertura),
+     sempre depois de terminar de salvar; com uma janela aberta (ex.: Capturar gastos), não recarrega. */
+  const sw = navigator.serviceWorker, t0 = Date.now();
+  let temCtrl = !!sw.controller, pronto = false, recarregando = false, ultimaBusca = 0;
+  const ocupado = () => !!$('#modal-root').firstChild || !!$('.pl-list.arrastando, .pl-row.deslizando, .pl-row.saindo');
+  const recarregar = async () => { if (recarregando) return; recarregando = true; try { await saveChain; } catch { /* já salvo localmente */ } location.reload(); };
+  const tentar = () => { if (!pronto || recarregando || ocupado()) return; if (document.hidden || Date.now() - t0 < 5000) recarregar(); }; // com janela aberta, nunca
+  const buscar = async (forcar) => { if (!forcar && Date.now() - ultimaBusca < 60000) return null; ultimaBusca = Date.now(); const reg = await sw.getRegistration(); if (!reg) return null; await reg.update().catch(() => {}); return reg; };
+  sw.addEventListener('controllerchange', () => {
+    if (!temCtrl) { temCtrl = true; return; } // 1ª instalação: nada a atualizar
+    if (pronto) return; pronto = true; tentar();
+    if (!recarregando) toast('Nova versão do Dinheirado pronta', '', { label: 'Atualizar', fn: () => { if (ocupado()) closeModal(); recarregar(); } });
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) tentar(); else buscar(); });
+  setInterval(() => { if (!document.hidden) buscar(); }, 30 * 60000);
+  window.addEventListener('load', () => sw.register('sw.js').catch(err => console.warn('SW:', err)));
+  A.checkUpdate = async () => {
+    if (!navigator.onLine) return toast('Sem internet agora. O app procura de novo quando a conexão voltar.', 'err');
+    const reg = await buscar(true);
+    if (pronto) return recarregar();
+    toast(reg?.installing || reg?.waiting ? 'Baixando a nova versão… o app atualiza em seguida' : `Você já está na versão mais recente (v${APP_VERSION}) ✓`);
+  };
+  window.addEventListener('online', () => buscar());
 }
+try { const v = localStorage.getItem('dinheirado:ver'); if (v && v !== APP_VERSION) setTimeout(() => toast(`Dinheirado atualizado para a v${APP_VERSION} ✓`), 900); localStorage.setItem('dinheirado:ver', APP_VERSION); } catch { /* ignore */ }
