@@ -391,7 +391,7 @@ function invoice(c, key) {
   const items = invoiceItems(c, key);
   const total = items.reduce((s, x) => s + x.amount, 0);
   const settled = items.reduce((s, x) => s + (x.settled ? x.amount : 0), 0);
-  const paid = paymentsOf(c, key).reduce((s, t) => s + t.amount, 0) + settled;
+  const pago = paymentsOf(c, key).reduce((s, t) => s + t.amount, 0), paid = pago + (pago > 0 ? 0 : settled); // com pagamento registrado, ele manda
   const { close, due } = invoiceDates(c, key);
   const remaining = Math.max(0, total - paid);
   const t = today();
@@ -405,21 +405,26 @@ function dueInvoice(c) {
   return invoice(c, k);
 }
 /* Limite utilizado: parcelas futuras comprometem limite; assinaturas só após cobradas */
-function cardUsed(c) {
-  let u = 0; const t = today(), cm = thisMonth();
+function cardUsed(c) { // limite usado = o que falta pagar de cada fatura (mesma regra de invoice())
+  const t = today(), cm = thisMonth(), por = new Map();
+  const de = k => { let o = por.get(k); if (!o) por.set(k, o = { v: 0, q: 0, pg: 0 }); return o; };
   for (const p of S.purchases) {
     if (p.cardId !== c.id) continue;
-    for (let i = 0; i < p.n; i++) { const k = instKey(p, i); if (invoiceDates(c, k).due >= (p.created || p.date)) u += instNet(p, i); }
+    for (let i = 0; i < p.n; i++) { const k = instKey(p, i), o = de(k); if (invoiceDates(c, k).due >= (p.created || p.date)) o.v += instNet(p, i); else o.q += instNet(p, i); }
   }
   for (const r of S.recurring) {
     if (r.cardId !== c.id) continue;
     for (let m = r.start, guard = 0; m <= cm && (!r.end || m <= r.end) && guard < 1200; m = addM(m, 1), guard++) {
       if ((r.skip || []).includes(m)) continue;
       const dt = dateIn(m, r.day);
-      if (dt <= t && invoiceDates(c, invoiceKeyFor(c, dt)).due >= (r.created || dt)) u += r.amount;
+      if (dt > t) continue;
+      const k = invoiceKeyFor(c, dt), o = de(k); if (invoiceDates(c, k).due >= (r.created || dt)) o.v += r.amount; else o.q += r.amount;
     }
   }
-  for (const x of S.tx) if (x.type === 'invoice' && x.cardId === c.id && x.paid) u -= x.amount;
+  let solto = 0;
+  for (const x of S.tx) if (x.type === 'invoice' && x.cardId === c.id && x.paid) { if (x.invoiceKey) de(x.invoiceKey).pg += x.amount; else solto += x.amount; }
+  let u = -solto; // pagamento conta só contra a própria fatura (pagar a mais não "libera" limite de outra)
+  for (const o of por.values()) u += o.pg > 0 ? Math.max(0, o.v + o.q - o.pg) : o.v;
   return Math.max(0, u);
 }
 
@@ -2846,7 +2851,9 @@ async function importarArquivo(f) {
   const cartao = isOFX ? /<CREDITCARDMSGSRSV1>|<CCSTMTRS>/i.test(txt) : /^\s*date\s*[,;]\s*title\s*[,;]\s*amount/i.test(txt);
   const banco = isOFX ? (/<ORG>([^<\r\n]+)/i.exec(txt) || [])[1] || '' : '';
   if (rows.length > 500) { toast('Mostrando os 500 lançamentos mais recentes.'); rows = rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 500); }
-  importPreview(rows.sort((a, b) => a.date.localeCompare(b.date)), nome, isOFX ? 'OFX' : 'CSV', { cartao, inverter: !isOFX && cartao, banco: banco + ' ' + nome });
+  const lb = isOFX && !cartao && /<LEDGERBAL>[\s\S]*?<BALAMT>\s*([-+]?[\d.,]+)[\s\S]*?<DTASOF>\s*(\d{8})/i.exec(txt);
+  const saldo = lb && Number.isFinite(parseNum(lb[1])) ? { date: `${lb[2].slice(0, 4)}-${lb[2].slice(4, 6)}-${lb[2].slice(6, 8)}`, v: parseNum(lb[1]), ok: true } : null;
+  importPreview(rows.sort((a, b) => a.date.localeCompare(b.date)), nome, isOFX ? 'OFX' : 'CSV', { saldo, cartao, inverter: !isOFX && cartao, banco: banco + ' ' + nome });
 }
 /* ---------- PDF: tabelas de extrato (Itaú, Bradesco, Caixa, Santander, Inter, BB…) e Nubank ---------- */
 const JS_BASE = document.currentScript?.src || location.href;
@@ -2877,7 +2884,7 @@ async function pdfLinhas(buf, senha) { // devolve, por página, linhas com segme
   return pags;
 }
 function pdfTabela(pags) { // extratos em tabela com cabeçalho "Data | Lançamento/Histórico/Descrição | Valor (ou Crédito/Débito) | Saldo"
-  const rows = []; let achou = false;
+  const rows = [], saldos = []; let achou = false;
   const tipoCol = h => /^data\b|^dt\b/.test(h) ? 'data' : /saldo/.test(h) ? 'saldo' : /^(valor|quantia|montante)/.test(h) ? 'valor' : /(credito|entrada)/.test(h) ? 'cred' : /(debito|saida)/.test(h) ? 'deb' : /(lancamento|historico|movimenta|transac)/.test(h) ? 'tipo' : /(descri|detalhe|complemento|favorecido|estabelec)/.test(h) ? 'desc' : /(documento|doc\b|n[º°o]\.? ?doc|ag[eê]ncia|origem)/.test(h) ? 'doc' : '';
   for (const linhas of pags) {
     let cols = null, cur = null, yAnt = 0, ultData = '';
@@ -2897,6 +2904,7 @@ function pdfTabela(pags) { // extratos em tabela com cabeçalho "Data | Lançame
       const amount = Number.isFinite(val) ? val : Number.isFinite(cr) && cr ? cr : Number.isFinite(db) && db ? -db : NaN;
       const texto = k => (cel[k] || []).filter(x => !RE_DINHEIRO.test(x)).join(' ');
       if (dt) ultData = dt;
+      const sv = cel.saldo ? parseNum(cel.saldo.join('')) : NaN; if (Number.isFinite(sv) && (dt || (ultData && Number.isFinite(amount)))) saldos.push({ date: dt || ultData, v: sv });
       if (Number.isFinite(amount) && amount && (dt || ultData)) { cur = { date: dt || ultData, amount, tipo: texto('tipo'), desc: texto('desc'), fitid: '' }; if (!cur.tipo && !cur.desc) cur.desc = texto('doc'); rows.push(cur); yAnt = l.y; continue; }
       if (dt || /^(saldo|total|posi[cç][aã]o|resumo)/i.test(semAcento(l.txt))) { cur = null; continue; }
       if (cur && yAnt - l.y < 22 && !Object.keys(cel).some(k => ['valor', 'cred', 'deb', 'saldo', 'data'].includes(k))) { // continuação da célula (nome quebrado em 2 linhas)
@@ -2906,6 +2914,7 @@ function pdfTabela(pags) { // extratos em tabela com cabeçalho "Data | Lançame
       } else cur = null;
     }
   }
+  if (achou) rows.saldos = saldos;
   return achou ? rows : null;
 }
 function pdfLivre(pags) { // sem cabeçalho: linhas "data … valor" e o formato do Nubank (dia em título, entradas/saídas)
@@ -2938,12 +2947,13 @@ async function importarPDF(buf, nome, senha) {
   }
   const todo = semAcento(pags.flat().map(l => l.txt).join('\n'));
   let rows = pdfTabela(pags); if (!rows || !rows.length) rows = pdfLivre(pags);
+  const saldos = rows.saldos;
   rows = rows.filter(r => r.date && Number.isFinite(r.amount) && r.amount && !/^saldo\b/i.test(semAcento(r.tipo || r.desc)));
   if (!rows.length) return toast(/\w/.test(todo) ? 'Não achei lançamentos neste PDF. Tente o OFX ou CSV do banco.' : 'Este PDF é uma imagem (sem texto). Baixe o extrato em PDF pelo app ou use o OFX.', 'err');
   const cartao = /(resumo da fatura|total da fatura|fatura do cartao|lancamentos do cartao|pagamento minimo)/.test(todo) && !/extrato (de )?conta/.test(todo);
   if (rows.length > 500) rows = rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 500);
   const l0 = (pags[0] || []).slice(0, 4).map(l => l.txt).find(t => /^[A-ZÀ-Ú][A-ZÀ-Ú' ]{5,60}$/.test(t) && t.trim().split(/\s+/).length >= 2 && !/EXTRATO|BANCO|FATURA|CONTA/.test(t));
-  importPreview(rows.sort((a, b) => a.date.localeCompare(b.date) || 0), nome, 'PDF', { titular: l0 || '', cartao, inverter: cartao && rows.filter(r => r.amount > 0).length > rows.length / 2, banco: todo.slice(0, 1500) + ' ' + nome });
+  importPreview(rows.sort((a, b) => a.date.localeCompare(b.date) || 0), nome, 'PDF', { titular: l0 || '', saldo: cartao ? null : saldoDoExtrato(rows, saldos, pags), cartao, inverter: cartao && rows.filter(r => r.amount > 0).length > rows.length / 2, banco: todo.slice(0, 1500) + ' ' + nome });
 }
 /* ---------- Entende cada linha do extrato: Pix com cartão, cofrinho, fatura, devolução, parcelas ---------- */
 const tituloNome = v => { v = String(v || '').replace(/\s+/g, ' ').trim(); if (!v || v !== v.toUpperCase() || !/[A-ZÀ-Ú]/.test(v)) return v; return v.toLowerCase().replace(/(^|[\s/(.-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g, w => w.toLowerCase()).replace(/^./, c => c.toUpperCase()); };
@@ -2953,10 +2963,44 @@ function porBanco(lista, pista) { // conta ou cartão cujo nome combina com o ba
   for (const [k, re] of BANCOS) if (re.test(t)) { const x = lista.find(o => re.test(semAcento(o.name)) || semAcento(o.name).includes(k)); if (x) return x; }
   return lista.find(o => semAcento(o.name).split(/\s+/).some(w => w.length >= 4 && t.includes(w))) || null;
 }
-function faturaDaData(c, date) { // qual fatura um pagamento feito nesta data provavelmente quitou
-  const cand = [-1, 0, 1].map(k => { const key = addM(mkey(date), k); return { key, iv: invoice(c, key) }; });
-  const abertas = cand.filter(x => x.iv.remaining > 0);
-  return (abertas.length ? abertas : cand).sort((a, b) => diasEntre(a.iv.due, date) - diasEntre(b.iv.due, date))[0].key;
+function faturaDaData(c, date, valor) { // qual fatura um pagamento feito nesta data quitou
+  const cand = [-2, -1, 0, 1, 2].map(k => { const key = addM(mkey(date), k); return { key, iv: invoice(c, key) }; });
+  const igual = valor && cand.find(x => x.iv.remaining && Math.abs(x.iv.remaining - valor) <= 1 && diasEntre(x.iv.due, date) <= 40);
+  if (igual) return igual.key;
+  const fechadas = cand.filter(x => x.iv.close <= date); // paga-se a fatura que fechou por último
+  return fechadas.length ? fechadas[fechadas.length - 1].key : cand[2].key;
+}
+function acertarFaturas() { // pagamento importado maior que as compras no app: completa com "compras não detalhadas" (some quando as compras chegam)
+  const pares = new Map();
+  for (const t of S.tx) if (t.type === 'invoice' && t.imported && card(t.cardId)) pares.set(t.cardId + '|' + t.invoiceKey, [t.cardId, t.invoiceKey]);
+  for (const p of S.purchases) if (p.ajuste) pares.set(p.cardId + '|' + p.firstKey, [p.cardId, p.firstKey]);
+  for (const [cid, key] of pares.values()) {
+    const c = card(cid); if (!c) continue;
+    const aj = S.purchases.find(p => p.ajuste && p.cardId === cid && p.firstKey === key), iv = invoice(c, key);
+    const falta = iv.paid - (iv.total - (aj ? aj.total : 0));
+    if (falta > 0) { if (aj) aj.total = falta; else S.purchases.push({ id: uid(), created: key + '-01', cardId: cid, desc: 'Compras da fatura não detalhadas', total: falta, n: 1, date: addDays(iv.close, -1), category: 'outros', firstKey: key, imported: true, ajuste: true }); }
+    else if (aj) S.purchases.splice(S.purchases.indexOf(aj), 1);
+  }
+}
+function saldoDoExtrato(rows, saldos, pags) { // saldo final do PDF, conferido com a soma dos lançamentos
+  saldos = saldos || [];
+  const dMax = rows.reduce((m, r) => r.date > m ? r.date : m, ''); let fim = null;
+  for (const l of (pags || []).flat()) { // resumo: "(=) saldo total disponível R$ -286,50", "saldo final", "saldo atual"
+    const t = semAcento(l.txt), g = l.segs[l.segs.length - 1];
+    if (!g || l.segs.length > 3 || !/\bsaldo\b/.test(t) || /\d{2}\/\d{2}/.test(t) || /anterior|bloque|limite|aplica|previst|futur|cheque/.test(t) || !RE_DINHEIRO.test(g.s)) continue;
+    const pri = /total disponivel/.test(t) ? 0 : /saldo (final|atual)/.test(t) ? 1 : /saldo disponivel/.test(t) ? 2 : 3;
+    if (!fim || pri < fim.pri) fim = { pri, v: parseNum(g.s) };
+  }
+  if (fim && dMax) { // confere com o último "saldo do dia" (alguns bancos tiram o sinal dele)
+    const dl = saldos.map(x => x.date).filter(d => d <= dMax).sort().pop(), s = rows.filter(r => r.date > dl).reduce((a, r) => a + r.amount, 0);
+    return { date: dMax, v: fim.v, ok: !!dl && saldos.some(x => x.date === dl && Math.abs(Math.abs(fim.v - s) - Math.abs(x.v)) <= 1) };
+  }
+  if (!saldos.length) return null;
+  const ds = saldos.map(x => x.date).sort(), d0 = ds[0], d1 = ds[ds.length - 1];
+  const ini = saldos.filter(x => x.date === d0), ult = saldos.filter(x => x.date === d1);
+  const soma = rows.filter(r => r.date > d0 && r.date <= d1).reduce((s, r) => s + r.amount, 0);
+  for (const f of [ult[ult.length - 1], ult[0]]) for (const i of [ini[0], ini[ini.length - 1]]) if (d1 > d0 && Math.abs(i.v + soma - f.v) <= 1) return { date: d1, v: f.v, ok: true };
+  return { date: d1, v: ult[ult.length - 1].v, ok: false };
 }
 function classificar(rows, cartaoStmt, titular) {
   const eu = semAcento(titular || '').trim(), N = r => semAcento(`${r.tipo || ''} ${r.desc || ''}`), usado = new Set();
@@ -2982,7 +3026,7 @@ function classificar(rows, cartaoStmt, titular) {
     if (eu && eu.split(' ').length >= 2 && semAcento(r.desc || '').trim().startsWith(eu.split(' ').slice(0, 2).join(' ')) && /pix|transfer|ted|doc/.test(n)) { r.acao = 'proprio'; r.info = r.amount < 0 ? 'para outra conta sua' : 'de outra conta sua'; }
     if (r.acao === 'g' && /(aplicacao|aplic\b|cofrinho|caixinha|poupanca|investimento|\bcdb\b|\brdb\b|tesouro|resgate|guardad)/.test(n) && !/salario/.test(n)) { r.acao = 'transf'; r.info = r.amount < 0 ? 'guardado no cofrinho' : 'resgate do cofrinho'; r.nome = r.amount < 0 ? `Guardar: ${quem}` : `Resgate: ${quem}`; }
     if (r.acao === 'g' && r.amount < 0 && /(pagamento de fatura|fatura paga|pagto fatura|pag fatura|pagamento cartao|pagamento do cartao)/.test(n)) { r.acao = 'fatura'; r.pista = n; r.info = 'pagamento de fatura'; }
-    if (r.acao === 'g' && r.amount < 0) for (const c of S.cards) { const key = faturaDaData(c, r.date), iv = invoice(c, key); if (iv.remaining && Math.abs(iv.remaining - -r.amount) <= 1 && diasEntre(iv.due, r.date) <= 25) { r.acao = 'fatura'; r.pista = c.name; r.info = `pagamento da fatura ${c.name}?`; break; } }
+    if (r.acao === 'g' && r.amount < 0) for (const c of S.cards) { const key = faturaDaData(c, r.date, -r.amount), iv = invoice(c, key); if (iv.remaining && Math.abs(iv.remaining - -r.amount) <= 1 && diasEntre(iv.due, r.date) <= 25) { r.acao = 'fatura'; r.pista = c.name; r.info = `pagamento da fatura ${c.name}?`; break; } }
     if (r.acao === 'g' && r.amount < 0 && /nu pagamentos/.test(n) && S.cards.some(c => /nu/i.test(c.name))) { r.acao = 'fatura'; r.pista = 'nubank'; r.info = 'pagamento da fatura Nubank?'; }
   });
   rows.forEach((r, i) => { // Pix devolvido: a ida e a volta se anulam
@@ -3003,6 +3047,7 @@ function importPreview(rows, fname, fmt, opt = {}) {
     <div class="field half"><label for="impAcc">Extrato de</label><select id="impAcc">${destOpts('expense', true, dest0)}</select></div>
     <div class="field half"><label class="lbl-vazio">&nbsp;</label><label class="check"><input type="checkbox" id="impInv"${opt.inverter ? ' checked' : ''}><span>Inverter sinais (fatura de cartão)</span></label></div>
     <div class="imp-dica" id="impDica" hidden></div>
+    ${opt.saldo ? `<label class="check imp-saldo" id="impSaldoBox"><input type="checkbox" id="impSaldo"${opt.saldo.ok ? ' checked' : ''}><span>Deixar o saldo da conta igual ao do banco: <b>${money(opt.saldo.v)}</b> em ${fdateFull(opt.saldo.date)}${opt.saldo.ok ? ' <span class="pill">confere com o extrato ✓</span>' : ''}<small class="muted">Os lançamentos antigos do extrato não bagunçam o saldo que você já tinha.</small></span></label>` : ''}
     <div class="imp-bar"><label class="check"><input type="checkbox" id="impAll" checked><span>Marcar todos</span></label><span class="grow"></span><span id="impSum" class="muted"></span></div>
     <div class="imp-wrap" id="impList"></div>
     <div class="mfoot"><span class="grow"></span><button type="button" class="btn ghost" data-action="closeModal">Cancelar</button><button class="btn primary" type="submit" id="impOk">Importar</button></div></form>`, { wide: true });
@@ -3048,14 +3093,16 @@ function importPreview(rows, fname, fmt, opt = {}) {
       const pcTag = noCartao && r.pc && r.pc[0] === 1 ? ` <span class="pill">${r.pc[1]}x</span>` : '';
       return `<div class="imp-row${dup || !st.on ? ' dup' : ''}"><input type="checkbox" data-i="${i}" ${st.on ? 'checked' : ''} aria-label="Importar"><div class="grow imp-info"><div class="t">${esc(r.nome)}${pcTag}${r.info ? ` <span class="pill">${esc(r.info)}</span>` : ''}${dup ? ` <span class="pill warn">${dup}</span>` : ''}</div><div class="s">${fdateFull(r.date)}${r.tipo ? ' · ' + esc(tituloNome(r.tipo)) : ''}</div></div><div class="amt ${inc ? 'pos' : ''}">${signed(Math.abs(r.amount), inc ? '+' : '-')}</div>${noCartao ? '' : `<select data-como="${i}" aria-label="Lançar como">${comoOpts(r, st.como, destId)}</select>`}<select data-c="${i}" aria-label="Categoria"${semCat ? ' hidden' : ''}>${catOpts(kind).map(o => `<option value="${o.v}"${o.v === st.cat ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}</select></div>`;
     }).join('');
+    const sb = $('#impSaldoBox', m); if (sb) sb.hidden = noCartao;
     const pixSem = !noCartao && !S.cards.length && base.some(r => r.acao === 'cartao'), cofSem = !noCartao && base.some(r => r.acao === 'transf') && !contaGuardar(destId);
     const dica = $('#impDica', m); dica.hidden = !(pixSem || cofSem);
     dica.innerHTML = [pixSem && '💳 Tem <b>Pix pago com cartão de crédito</b>. Cadastre o cartão para lançar esses Pix nele: assim o saldo da conta bate e o gasto vai para a fatura.', cofSem && '🐷 Tem dinheiro indo e voltando do <b>cofrinho</b>. Crie uma conta do tipo guardado (poupança/cofrinho) para registrar essas transferências.'].filter(Boolean).join('<br>');
     sum();
   };
-  const sum = () => { const on = [...sel.values()].filter(x => x.on).length; $('#impSum', m).textContent = `${on} de ${base.length} selecionado(s)`; $('#impOk', m).textContent = on ? `Importar ${on}` : 'Importar'; };
+  const sum = () => { const on = [...sel.values()].filter(x => x.on).length; $('#impSum', m).textContent = `${on} de ${base.length} selecionado(s)`; $('#impOk', m).textContent = on ? `Importar ${on}` : $('#impSaldo', m)?.checked && !$('#impSaldoBox', m).hidden ? 'Acertar saldo' : 'Importar'; };
   const refazer = () => { sel.clear(); preparar(); draw(); };
   $('#impAcc', m).addEventListener('change', refazer);
+  $('#impSaldo', m)?.addEventListener('change', () => sum());
   $('#impInv', m).addEventListener('change', refazer);
   $('#impAll', m).addEventListener('change', e => { for (const v of sel.values()) { v.on = e.target.checked; v.auto = false; } draw(); });
   list.addEventListener('change', e => {
@@ -3068,6 +3115,9 @@ function importPreview(rows, fname, fmt, opt = {}) {
     e.preventDefault();
     const dest = $('#impAcc', m).value, id = dest.slice(2), c0 = dest[0] === 'c' ? card(id) : null; let n = 0;
     if (dest[0] === 'c' ? !c0 : !acc(id)) return toast('Escolha a conta ou o cartão do extrato.', 'err');
+    const acertar = !c0 && opt.saldo && $('#impSaldo', m)?.checked;
+    if (!acertar && ![...sel.values()].some(x => x.on)) return toast('Nenhum lançamento selecionado.', 'err');
+    const antes = JSON.stringify({ tx: S.tx, purchases: S.purchases, accounts: S.accounts }); // para desfazer
     base.forEach((r, i) => {
       const st = sel.get(i); if (!st?.on) return;
       const abs = Math.abs(r.amount), desc = String(r.nome).slice(0, 80), cat = byId(S.categories, st.cat) ? st.cat : 'outros';
@@ -3078,7 +3128,7 @@ function importPreview(rows, fname, fmt, opt = {}) {
         const dt = volta ? (() => { const d = new Date(r.date + 'T12:00:00'), dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - volta); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return d.toISOString().slice(0, 10); })() : r.date;
         S.purchases.push({ id: uid(), created: today(), cardId: c.id, desc: np > 1 ? desc.replace(/\s*[-–]?\s*parcela\s*\d+\s*(?:\/|de)\s*\d+/i, '').replace(/\s*-\s*\d{1,2}\/\d{1,2}\s*$/, '').trim() || desc : desc, total: r.amount < 0 ? abs * np : -abs, n: np, date: dt, category: cat, firstKey: addM(invoiceKeyFor(c, r.date), -volta), imported: true });
       } else if (comoC[0] === 'f') {
-        const c = card(comoC.slice(2)); if (!c) return; const key = faturaDaData(c, r.date);
+        const c = card(comoC.slice(2)); if (!c) return; const key = faturaDaData(c, r.date, abs);
         S.tx.push({ id: uid(), type: 'invoice', cardId: c.id, invoiceKey: key, desc: `Fatura ${c.name} (${mshort(key)})`, amount: abs, date: r.date, payDate: r.date, accountId: id, paid: true, imported: true });
       } else if (comoC[0] === 't') {
         const o = comoC.slice(2); if (!acc(o)) return;
@@ -3086,9 +3136,12 @@ function importPreview(rows, fname, fmt, opt = {}) {
       } else S.tx.push({ id: uid(), type: r.amount > 0 ? 'income' : 'expense', desc, amount: abs, date: r.date, payDate: r.date, accountId: id, category: cat, paid: true, ...(r.fitid ? { fitid: String(r.fitid).slice(0, 64) } : {}), imported: true });
       n++;
     });
-    if (!n) return toast('Nenhum lançamento selecionado.', 'err');
-    logAct('import', `Extrato importado (${fmt}): ${n} lançamento(s) em ${c0 ? c0.name : acc(id)?.name || ''}`);
-    save(); closeModal(); render(); toast(`${n} lançamento(s) importado(s) ✓`);
+    acertarFaturas();
+    let ajuste = 0;
+    if (acertar) { const a = acc(id); ajuste = opt.saldo.v - accBalance(a, addDays(opt.saldo.date, 1)); a.initial = (a.initial || 0) + ajuste; }
+    logAct('import', `Extrato importado (${fmt}): ${n} lançamento(s) em ${c0 ? c0.name : acc(id)?.name || ''}${ajuste ? ` · saldo acertado com o do banco (${money(opt.saldo.v)})` : ''}`);
+    save(); closeModal(); render();
+    toast(n ? `${n} lançamento(s) importado(s)${acertar ? ' · saldo igual ao do banco' : ''} ✓` : 'Saldo acertado com o do banco ✓', 'ok', { label: 'Desfazer', fn: () => { Object.assign(S, JSON.parse(antes)); save(); render(); toast('Importação desfeita'); } });
   });
   preparar(); draw();
 }
@@ -3400,7 +3453,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ===================== Inicialização ===================== */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; render(); toast('Dinheirado instalado ✓'); });

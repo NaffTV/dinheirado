@@ -554,3 +554,8 @@ button.row:hover{background:var(--card2)}
 .imp-row select[hidden]{display:none}
 @media (max-width:520px){.imp-row .imp-info{flex:1 1 calc(100% - 140px)}.imp-row select{flex:1 1 45%}}
 @media (max-width:520px){.lbl-vazio{display:none}}
+/* v1.7.1 — acertar saldo com o do banco */
+.imp-saldo{align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:2px 0 4px;background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.imp-saldo>span{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.imp-saldo small{flex-basis:100%;font-size:.8rem}
+.imp-saldo[hidden]{display:none}
